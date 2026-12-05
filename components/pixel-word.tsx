@@ -1,5 +1,5 @@
 // 5x7 crisp pixel font, from the Juice design.
-const GLYPHS: Record<string, string[]> = {
+export const GLYPHS: Record<string, string[]> = {
   A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
   E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
   H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],

@@ -112,12 +112,12 @@ export const projects: Project[] = [
   },
   {
     id: 5,
-    title: "Harvora — Co-Founder",
+    title: "Harvora — Co-Founder & CTO",
     year: "2026",
     description:
       "Co-founding Harvora — turning raw atmospheric and field data into calibrated weather and agronomic probabilities, then into block-level, dollar-denominated decisions. Built a gradient-boosted meta-model that blends multiple forecast providers (ECMWF, GFS, ICON, MetService) by learned per-provider skill, feeding an XGBoost bias-correction layer and a 1000-sample Monte Carlo engine that produces calibrated, empirically-validated probability distributions for frost, disease, yield, and irrigation risk across 13 NZ regions. Layered an AI reasoning system on top — powered by Gemma 4 — that plans the season, triages what threatens it, and compounds seasonal intelligence per block, with every LLM output backed by a deterministic fallback so the system stays correct even when the model isn't. Unified ingestion pipeline across Open-Meteo, MetService, LINZ, and Sentinel-2 satellite data, feeding a PostGIS observation schema.",
     summary:
-      "Co-founding Harvora, building horticulture's intelligence layer: calibrated weather and agronomic probabilities turned into block-level decisions.",
+      "The intelligence layer for horticulture. Proprietary prediction, machine learning and statistical models are orchestrated by an LLM reasoning engine. It tells growers what's coming, what it will cost and what to do. Its intelligence compounds season after season.",
     image: "/projects/logos/harvora-mark-tile.png",
     imageContain: true,
     imageBg: "#000000",

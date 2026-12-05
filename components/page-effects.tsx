@@ -22,6 +22,57 @@ export function PageEffects() {
       const secondStart = heroFirst.length * 60 + 120;
       heroSecond.forEach((row, idx) => later(() => row.classList.add("is-visible"), secondStart + idx * 60));
 
+      // 1b. Arcade "attract mode" idle loop on the hero name, once the reveal has finished.
+      //     All steps are instant on/off, like the reveal: no fades.
+      const heroRows = [...heroFirst, ...heroSecond];
+      const heroPixels = Array.from(document.querySelectorAll<SVGRectElement>("#hero-lettering rect"));
+      const heroEl = document.getElementById("hero-lettering");
+      let heroOnScreen = true;
+      const idleActive = () => heroOnScreen && document.visibilityState === "visible";
+      const idleIntervals: number[] = [];
+
+      // Twinkle: a random pixel blinks off for a moment.
+      const twinkle = () => {
+        if (!idleActive() || !heroPixels.length) return;
+        const px = heroPixels[Math.floor(Math.random() * heroPixels.length)];
+        px.style.opacity = "0";
+        window.setTimeout(() => (px.style.opacity = ""), 90 + Math.random() * 140);
+      };
+      // Scan wipe: a dark scanline steps down both words, one row at a time.
+      const scanWipe = () => {
+        if (!idleActive()) return;
+        heroRows.forEach((row, idx) => {
+          window.setTimeout(() => (row.style.opacity = "0"), idx * 45);
+          window.setTimeout(() => (row.style.opacity = ""), idx * 45 + 70);
+        });
+      };
+      // Glitch: one row jumps a pixel sideways and snaps back, twice.
+      const glitch = () => {
+        if (!idleActive() || !heroRows.length) return;
+        const row = heroRows[Math.floor(Math.random() * heroRows.length)];
+        const shift = (Math.random() < 0.5 ? -1 : 1) * 9.8;
+        [0, 160].forEach((t) => {
+          window.setTimeout(() => row.setAttribute("transform", `translate(${shift} 0)`), t);
+          window.setTimeout(() => row.removeAttribute("transform"), t + 80);
+        });
+      };
+
+      const idleStart = secondStart + heroSecond.length * 60 + 900;
+      later(() => {
+        idleIntervals.push(window.setInterval(twinkle, 110));
+        idleIntervals.push(window.setInterval(scanWipe, 4200));
+        idleIntervals.push(window.setInterval(glitch, 6500));
+      }, idleStart);
+
+      if (heroEl && "IntersectionObserver" in window) {
+        const heroObserver = new IntersectionObserver((entries) => {
+          heroOnScreen = entries.some((e) => e.isIntersecting);
+        });
+        heroObserver.observe(heroEl);
+        cleanups.push(() => heroObserver.disconnect());
+      }
+      cleanups.push(() => idleIntervals.forEach((id) => window.clearInterval(id)));
+
       // 2. Scroll-linked horizontal strip slide
       const strips = Array.from(document.querySelectorAll<HTMLElement>(".js-scroll-strip"));
       let ticking = false;

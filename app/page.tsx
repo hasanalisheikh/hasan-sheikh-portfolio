@@ -185,7 +185,7 @@ export default function Home() {
         {/* CONTACT BANNER */}
         <div className="cell-span contact-banner">
           <p className="banner-line">
-            MAKING THINGS ON THE INTERNET<span className="banner-drop-e">É</span>
+            FROM DEEP FRYERS TO DEEP LEARNIN<span className="banner-drop-e">G</span>
           </p>
         </div>
 
