@@ -5,6 +5,12 @@ export const personalInfo = {
   email: "hasanalisheikh1@outlook.com",
   location: "Christchurch, New Zealand",
   avatar: "/profile.jpg",
+  /** About section photo: on stage at the microphone (Sunday Event Pics-80). */
+  aboutPhoto: "/about-stage.jpg",
+  /** Keeps face and microphone in the wide About crop of this tall photo. */
+  aboutPhotoPosition: "50% 36%",
+  /** One-page résumé PDF served from public/. */
+  resume: "/Hasan_Sheikh_Resume.pdf",
 };
 
 export const socialLinks = {
@@ -73,7 +79,10 @@ export type Project = {
   title: string;
   year?: string;
   description: string;
+  /** One-line card copy for the homepage project list. */
+  summary: string;
   image?: string;
+  /** Show the whole image (a square logo tile) centred on imageBg instead of cropping to fill. */
   imageContain?: boolean;
   imageScale?: number;
   imageOffsetY?: number;
@@ -92,7 +101,11 @@ export const projects: Project[] = [
     year: "2026",
     description:
       "Freelanced and built a responsive digital marketing website for a Dunedin client, shaping a cinematic brand experience around a clock-tower hero and visual storytelling. Added motion-led interactions, performance-minded media handling, and SEO optimisations across metadata, Open Graph, canonical URLs, keywords, and semantic page structure. Built with Next.js, React, TypeScript, Tailwind CSS, Lucide React, and Sharp.",
-    image: "/projects/upscaleotago.png",
+    summary:
+      "Freelance digital marketing website for a Dunedin client. Built with Next.js, React, TypeScript, and Tailwind CSS.",
+    image: "/projects/logos/upscaleotago-tile.png",
+    imageContain: true,
+    imageBg: "#000000",
     tags: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Lucide React", "Sharp"],
     demo: "https://upscaleotago.com",
     featured: true,
@@ -103,7 +116,11 @@ export const projects: Project[] = [
     year: "2026",
     description:
       "Co-founding Harvora — turning raw atmospheric and field data into calibrated weather and agronomic probabilities, then into block-level, dollar-denominated decisions. Built a gradient-boosted meta-model that blends multiple forecast providers (ECMWF, GFS, ICON, MetService) by learned per-provider skill, feeding an XGBoost bias-correction layer and a 1000-sample Monte Carlo engine that produces calibrated, empirically-validated probability distributions for frost, disease, yield, and irrigation risk across 13 NZ regions. Layered an AI reasoning system on top — powered by Gemma 4 — that plans the season, triages what threatens it, and compounds seasonal intelligence per block, with every LLM output backed by a deterministic fallback so the system stays correct even when the model isn't. Unified ingestion pipeline across Open-Meteo, MetService, LINZ, and Sentinel-2 satellite data, feeding a PostGIS observation schema.",
-    image: "/projects/harvora.png",
+    summary:
+      "Co-founding Harvora, building horticulture's intelligence layer: calibrated weather and agronomic probabilities turned into block-level decisions.",
+    image: "/projects/logos/harvora-mark-tile.png",
+    imageContain: true,
+    imageBg: "#000000",
     tags: ["Next.js", "FastAPI", "PostgreSQL", "PostGIS", "MapLibre GL", "Clerk", "Docker", "Gemma 4"],
     demo: "https://harvora.co.nz/",
     featured: true,
@@ -114,7 +131,11 @@ export const projects: Project[] = [
     year: "2026",
     description:
       "Built a full-stack SaaS platform that helps freelancers and agencies protect against scope creep. Developed AI-powered request analysis using LLMs to evaluate client requests against project scope, automatically estimate costs and effort, and generate client approval workflows. Integrated with Slack for request capture and GitHub for issue creation and tracking. Built with Next.js App Router, TypeScript, React 19, Supabase (Auth, Postgres, RLS), OpenRouter AI, Slack OAuth, and GitHub App API. Created at SaaSathon 2026, placed 3rd.",
-    image: "/projects/monad.jpg",
+    summary:
+      "An AI-powered SaaS that protects freelancers and agencies against scope creep. 3rd place at SaaSathon 2026.",
+    image: "/projects/logos/monad-tile.png",
+    imageContain: true,
+    imageBg: "#0a0a0a",
     tags: ["AI", "GitHub", "SaaS", "Workflow Automation", "Scope Management"],
     github: "https://github.com/monad-saasathon/saasathon",
     demo: "https://monad-weld.vercel.app/",
@@ -127,8 +148,11 @@ export const projects: Project[] = [
     year: "2026",
     description:
       "Built a full-stack quantitative research platform for backtesting and comparing systematic equity/ETF strategies against benchmarks. Developed six built-in strategies, including machine learning models using Ridge regression and LightGBM with walk-forward validation, plus downloadable tearsheets, portfolio analytics, and a side-by-side comparison dashboard.",
-    image: "/projects/factorlab.jpg",
+    summary:
+      "A quantitative research platform for backtesting and comparing systematic equity/ETF strategies, including ML models.",
+    image: "/projects/logos/factorlab-tile.png",
     imageContain: true,
+    imageBg: "#0b0c10",
     tags: ["Next.js", "TypeScript", "Tailwind CSS", "Supabase", "PostgreSQL", "Python", "scikit-learn"],
     github: "https://github.com/hasanalisheikh/factor-lab",
     demo: "https://factor-lab.vercel.app/login",
@@ -140,7 +164,11 @@ export const projects: Project[] = [
     year: "2025",
     description:
       "Built an AI-powered, community-driven platform for reporting campus hazards, enabling faster delivery of critical information to security staff and centralizing safety data to support university decision-making. Awarded 1st place at the Deloitte × ServiceNow × University of Canterbury Hackathon during Tech Week NZ 2025.",
-    image: "/projects/campusguard.jpg",
+    summary:
+      "An AI-powered platform for reporting campus hazards. 1st place at the Deloitte × ServiceNow × University of Canterbury Hackathon 2025.",
+    image: "/projects/logos/campusguard-tile.png",
+    imageContain: true,
+    imageBg: "#e6e8e7",
     tags: ["ServiceNow", "GenAI", "AI", "Security", "Data Analytics"],
     github: "",
     demo: "",
@@ -153,7 +181,11 @@ export const projects: Project[] = [
     year: "2026",
     description:
       "Developed a responsive portfolio website using Next.js, TypeScript, and Tailwind CSS, implementing Framer Motion animations, dark/light mode functionality, and performance and SEO optimizations.",
-    image: "/projects/portfolio.jpg",
+    summary:
+      "This site. Built with Next.js, React, and TypeScript.",
+    image: "/projects/portfolio-site-tile.jpg",
+    imageContain: true,
+    imageBg: "#000000",
     tags: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion"],
     github: "https://github.com/hasanalisheikh/hasan-sheikh-portfolio",
     demo: "https://hasan-sheikh-portfolio.vercel.app",
@@ -163,6 +195,13 @@ export const projects: Project[] = [
 
 export const experiences = [
   {
+    title: "Hackathon 3rd Place",
+    company: "SaaSathon",
+    period: "2026",
+    description:
+      "Placed 3rd building Monad, an AI-powered SaaS that protects freelancers and agencies against scope creep.",
+  },
+  {
     title: "Hackathon Winner",
     company: "Deloitte X ServiceNow X UC Hackathon",
     period: "2025",
@@ -170,10 +209,19 @@ export const experiences = [
       "Won 1st place developing CampusGuard, an AI-powered campus safety platform, collaborating with a team of 4 during Tech Week NZ 2025.",
   },
   {
-    title: "Computer Science Student",
+    title: "Computer Science & Mathematics Double Major",
     company: "University of Canterbury",
-    period: "2024 - Present",
-    description:
-      "Pursuing Bachelor's degree in Computer Science with a minor in Statistics. Gaining hands-on experience in software development, data analysis, and collaborative projects.",
+    period: "2025 - Present",
   },
+];
+
+/** Work history, newest first (matches LinkedIn). Shown in the right-hand Experience column. */
+export const workExperience = [
+  { role: "Software R&D Intern", company: "Agora NZ Limited", period: "Nov 2026 - Present" },
+  { role: "AI Engineer", company: "Webbased AI", period: "Jul 2026 - Present" },
+  { role: "Co-Founder & CTO", company: "Harvora", period: "May 2026 - Present" },
+  { role: "Software Engineer", company: "DataAnnotation", period: "Feb 2026 - Jul 2026" },
+  { role: "Fast Food Team Member", company: "KFC", period: "Nov 2025 - Feb 2026" },
+  { role: "Fast Food Team Member", company: "McDonald's", period: "Aug 2023 - Sep 2024" },
+  { role: "Checkout Operator", company: "PAK'nSAVE", period: "Jan 2022 - Jun 2022" },
 ];

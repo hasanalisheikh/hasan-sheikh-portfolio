@@ -1,12 +1,23 @@
 import type { Metadata } from "next";
+import { DotGothic16, Roboto_Mono } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
-import { Navbar } from "@/components/navbar";
-import { FloatingParticles } from "@/components/floating-particles";
-import { WaveDivider } from "@/components/wave-divider";
+
+const robotoMono = Roboto_Mono({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-roboto-mono",
+});
+
+const dotGothic = DotGothic16({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-dotgothic",
+});
 
 export const metadata: Metadata = {
-  title: "Hasan Sheikh | Portfolio",
+  title: "Hasan Sheikh — Software Developer",
   description: "Software developer portfolio showcasing projects, skills, and experience",
   keywords: ["portfolio", "web developer", "software developer", "software engineer"],
   authors: [{ name: "Hasan Sheikh" }],
@@ -18,11 +29,14 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon", type: "image/png", sizes: "1024x1024" }],
   },
   openGraph: {
-    title: "Hasan Sheikh | Portfolio",
+    title: "Hasan Sheikh — Software Developer",
     description: "Software developer portfolio showcasing projects, skills, and experience",
     type: "website",
   },
 };
+
+// Hide the pixel rows and card media before first paint so the reveal animations don't flash.
+const preAnimate = `try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-animate')}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -30,22 +44,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="antialiased">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          forcedTheme="dark"
-          disableTransitionOnChange={false}
-        >
-          <FloatingParticles />
-          <Navbar />
-          <main className="min-h-screen">
-            {children}
-          </main>
-          <WaveDivider />
-        </ThemeProvider>
-      </body>
+    <html lang="en" className={`${robotoMono.variable} ${dotGothic.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: preAnimate }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
