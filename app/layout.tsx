@@ -17,8 +17,8 @@ const dotGothic = DotGothic16({
 });
 
 export const metadata: Metadata = {
-  title: "Hasan Sheikh — Software Developer",
-  description: "Software developer portfolio showcasing projects, skills, and experience",
+  title: "Hasan Sheikh",
+  description: "Co-Founder & CTO of Harvora",
   keywords: ["portfolio", "web developer", "software developer", "software engineer"],
   authors: [{ name: "Hasan Sheikh" }],
   icons: {
@@ -28,8 +28,8 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon", type: "image/png", sizes: "1024x1024" }],
   },
   openGraph: {
-    title: "Hasan Sheikh — Software Developer",
-    description: "Software developer portfolio showcasing projects, skills, and experience",
+    title: "Hasan Sheikh",
+    description: "Co-Founder & CTO of Harvora",
     type: "website",
   },
 };
