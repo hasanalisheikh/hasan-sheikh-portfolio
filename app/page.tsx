@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { MobileMenu } from "@/components/mobile-menu";
 import { PageEffects } from "@/components/page-effects";
 import { PixelWord } from "@/components/pixel-word";
 import {
@@ -73,6 +74,7 @@ export default function Home() {
       {/* HERO */}
       <header id="top" className="hero">
         <NavBar className="nav-bar hero-nav" label="Primary" />
+        <MobileMenu />
 
         <div className="hero-lettering-wrap">
           <svg
@@ -158,7 +160,7 @@ export default function Home() {
         {/* EXPERIENCE CELL */}
         <section className="cell cell-left" aria-labelledby="experience-label">
           <h2 id="experience-label" className="cell-label title-bold">Experience</h2>
-          <div className="contact-lines">
+          <div className="contact-lines exp-list">
             {experiences.map((exp) => (
               <div key={`${exp.title}-${exp.company}`}>
                 <h3 className="project-card-title"><span className="title-bold">{exp.title}</span></h3>
@@ -172,7 +174,7 @@ export default function Home() {
         {/* WORK HISTORY: right-hand Experience column */}
         <section className="cell" aria-label="Work history">
           <p className="cell-label cell-label--spacer" aria-hidden="true">Experience</p>
-          <div className="contact-lines">
+          <div className="contact-lines exp-list">
             {workExperience.map((job) => (
               <div key={`${job.role}-${job.company}-${job.period}`}>
                 <h3 className="project-card-title"><span className="title-bold">{job.role}</span></h3>

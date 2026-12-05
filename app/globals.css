@@ -90,6 +90,12 @@ button:focus-visible {
   transform-origin: left center;
 }
 
+/* Phone menu (hidden on desktop) */
+.menu-toggle,
+.mobile-menu {
+  display: none;
+}
+
 /* Hero */
 .hero {
   position: relative;
@@ -395,6 +401,18 @@ button:focus-visible {
   opacity: 0.6;
 }
 
+/* Experience columns share one 22px line grid: every line, and the one-line gap
+   between entries, is a multiple of 22px, so both columns' lines sit level. */
+.exp-list {
+  line-height: 22px;
+  gap: 22px;
+}
+
+.exp-list .project-card-desc {
+  margin-top: 0;
+  line-height: 22px;
+}
+
 .contact-link {
   display: inline-flex;
   align-items: center;
@@ -537,15 +555,125 @@ button:focus-visible {
     right: 15px;
   }
 
+  /* Two tidy rows on phones: page links, then Resume / LinkedIn / GitHub.
+     Each group stays on one line instead of wrapping inside half the width. */
   .nav-bar {
     font-size: 13px;
     line-height: 18px;
-    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px 15px;
     align-items: flex-start;
   }
 
   .nav-group {
     gap: 15px;
+    flex-wrap: nowrap;
+  }
+
+  /* Phones: the hero links fold into a pixel hamburger menu. */
+  .hero-nav {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .hero > .menu-toggle {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    z-index: 2;
+  }
+
+  .mobile-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobile-menu-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    min-height: 51px;
+  }
+
+  .mobile-menu-list {
+    list-style: none;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .mobile-menu-row {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .mobile-menu-link {
+    display: flex;
+    align-items: baseline;
+    gap: 15px;
+    padding: 18px 15px;
+    font-size: 34px;
+    line-height: 40px;
+    text-transform: uppercase;
+  }
+
+  .mobile-menu-index {
+    font-size: 13px;
+    line-height: 18px;
+    opacity: 0.6;
+    min-width: 2ch;
+  }
+
+  .mobile-menu-link:active .title-bold,
+  .mobile-menu-link:focus-visible .title-bold {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .mobile-menu-out {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    padding: 20px 15px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* Rows switch on one after another, instantly, like the hero's pixel rows. */
+  .mobile-menu.is-open .mobile-menu-row,
+  .mobile-menu.is-open .mobile-menu-out {
+    animation: menu-row-on 1ms steps(1, end) both;
+    animation-delay: calc(var(--i) * 60ms + 60ms);
+  }
+
+  /* Footer links sit centred, like the banner above them. */
+  .site-footer .nav-bar {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .site-footer .nav-group {
+    justify-content: center;
   }
 
   .page-grid {
@@ -592,6 +720,14 @@ button:focus-visible {
   .about-copy,
   .contact-lines {
     font-size: 14px;
+    line-height: 19px;
+  }
+
+  .exp-list {
+    gap: 19px;
+  }
+
+  .exp-list .project-card-desc {
     line-height: 19px;
   }
 
@@ -665,8 +801,18 @@ button:focus-visible {
   }
 }
 
+@keyframes menu-row-on {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
+  .mobile-menu .mobile-menu-row,
+  .mobile-menu .mobile-menu-out {
+    animation: none !important;
+  }
+
   html {
     scroll-behavior: auto;
   }
