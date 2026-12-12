@@ -12,6 +12,7 @@ import {
 } from "@/lib/data";
 
 const [firstName, lastName] = personalInfo.name.toUpperCase().split(" ");
+declare const __PORTFOLIO_OPENING__: string;
 
 /** Keep the original image and its colours. Mask only the backdrop. */
 function LogoFilters() {
@@ -64,7 +65,8 @@ function ProjectCard({ project }: { project: Project }) {
               className="project-card-img"
               width={400}
               height={400}
-              loading={project === projects[0] ? "eager" : "lazy"}
+              loading="lazy"
+              fetchPriority="low"
               sizes="(max-width: 799px) 47vw, min(19vw, 307px)"
               style={{
                 objectFit: project.imageContain ? "contain" : "cover",
@@ -101,6 +103,7 @@ export default function Home() {
   return (
     <>
       <PageEffects />
+      <script dangerouslySetInnerHTML={{ __html: __PORTFOLIO_OPENING__ }} />
       <header id="top" className="hero">
         <NavBar className="nav-bar hero-nav" label="Primary" />
         <MobileMenu />
@@ -138,7 +141,8 @@ export default function Home() {
                 width={680}
                 height={360}
                 sizes="(max-width: 799px) 90vw, 44vw"
-                loading="eager"
+                loading="lazy"
+                fetchPriority="low"
               />
             </div>
           </div>

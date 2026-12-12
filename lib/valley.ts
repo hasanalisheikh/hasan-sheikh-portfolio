@@ -6,9 +6,14 @@ const far = 8;
 const samples = 212;
 const lateral = Float32Array.from({ length: samples }, (_, i) => .0025 * i + .00034 * i * i);
 
-/** A cross section of one bank in world space. Store the vertices once, so
- * moving the camera (including backwards) always reveals the same geography. */
-function ridge(z: number, side: number) {
+/** Independent of viewport dimensions, so mobile browser chrome and font
+ * changes don't force the entire valley to be generated again. */
+const sections = new Map<number, { bank: number; heights: Float32Array }>();
+function ridge(key: number) {
+  const cached = sections.get(key);
+  if (cached) return cached;
+  const z = Math.abs(key) * spacing;
+  const side = Math.sign(key);
   const bank = .34 + .06 * Math.sin(z * 2.8 + side) + side * .125 * Math.sin(z * 1.65);
   const peak = .91 + .18 * Math.sin(z * 1.83 + side * 1.67);
   const heights = lateral.map(u => {
@@ -16,12 +21,33 @@ function ridge(z: number, side: number) {
     const range = .48 + .45 * Math.sin(u * 3.9 + z * 1.75 + side * 4) ** 2;
     return (.36 + .39 * u + .47 * range + 1.95 * a) * (1 - Math.exp(-3.7 * u)) * peak;
   });
-  return { bank, heights };
+  const strip = { bank, heights };
+  sections.set(key, strip);
+  return strip;
 }
 
 export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const sections = new Map<number, ReturnType<typeof ridge>>();
   const relief = Math.min(h, w * 1.24);
+  // Spread the first valley's geometry over idle hero frames. The first
+  // wheel or touch event used to generate 90,000 vertices in one frame.
+  let prepared = 0;
+  function trim(near: number, end: number) {
+    if (sections.size <= 2200) return;
+    for (const key of sections.keys()) {
+      if (Math.abs(key) < near - 300 || Math.abs(key) > end + 300) sections.delete(key);
+    }
+  }
+  function warm(distance: number) {
+    const end = Math.floor((distance + far) / spacing);
+    const near = Math.floor(distance / spacing);
+    trim(near, end);
+    prepared = Math.max(prepared, near);
+    for (let i = 0; i < 6 && prepared < end; i++) {
+      prepared++;
+      ridge(prepared);
+      ridge(-prepared);
+    }
+  }
   const stars = Array.from({ length: Math.round(Math.min(425, w * .35)) }, (_, i) => ({
     angle: i * 2.39996,
     seed: (i * 137.451) % 1,
@@ -132,11 +158,7 @@ export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) 
     const end = Math.floor((distance + far) / spacing);
     const near = Math.ceil((distance + .104) / spacing);
     // Retain only a short stretch of cached terrain on long idle sessions.
-    if (sections.size > 2200) {
-      for (const key of sections.keys()) {
-        if (Math.abs(key) < near - 300 || Math.abs(key) > end + 300) sections.delete(key);
-      }
-    }
+    trim(near, end);
     ctx.fillStyle = "#000";
     ctx.strokeStyle = "#fff";
     for (let index = end; index >= near; index--) {
@@ -146,12 +168,7 @@ export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) 
       const fog = progress(ahead, far, far - 2) * progress(ahead, .104, .35);
       const shore = horizon + h * .49 * scale;
       for (const side of [-1, 1]) {
-        const key = index * side;
-        let strip = sections.get(key);
-        if (!strip) {
-          strip = ridge(z, side);
-          sections.set(key, strip);
-        }
+        const strip = ridge(index * side);
         const step = side * w * scale;
         const start = vx + step * strip.bank;
         const edge = side === 1 ? w + 1 : -1;
@@ -186,5 +203,5 @@ export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) 
     }
     ctx.globalAlpha = 1;
   }
-  return { sky, water, land };
+  return { sky, water, land, warm };
 }

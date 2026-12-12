@@ -51,3 +51,66 @@ export function sun(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
   }
   ctx.restore();
 }
+
+/** Separate each wave into column and row angles with the angle addition
+ * identities. Only the two modulated waves still need trig at every vertex.
+ * The extra slot after the last column holds the current row's terms. */
+export function terrainGrid(columns: number) {
+  const row = columns + 1;
+  const heights = new Float64Array(row);
+  const envelope = new Float64Array(row + 1);
+  function wave() {
+    const cos = new Float64Array(row + 1);
+    const sin = new Float64Array(row + 1);
+    return {
+      set(i: number, angle: number) {
+        cos[i] = Math.cos(angle);
+        sin[i] = Math.sin(angle);
+      },
+      cosine: (i: number) => cos[i] * cos[row] - sin[i] * sin[row],
+      sine: (i: number) => sin[i] * cos[row] + cos[i] * sin[row],
+    };
+  }
+  const ridge = wave(), swell = wave(), crest = wave(), fold = wave();
+  const twist = wave(), grain = wave(), texture = wave();
+  const fine = new Float64Array(row);
+  const coarse = new Float64Array(row);
+  function prepare(time: number, offset: number) {
+    const shift = .12 * Math.sin(time);
+    const drift = .48 * Math.sin(time * .78);
+    for (let i = 0; i <= columns; i++) {
+      const x = (i / columns + offset - .5) * tau;
+      envelope[i] = .7 * Math.exp(-x * x * 2.5);
+      ridge.set(i, x * 1.17 + shift);
+      swell.set(i, x * 2.1 + drift);
+      crest.set(i, x * 4.1 + Math.sin(x * 1.8 + time * .56));
+      twist.set(i, x * 2.7 + time * .45);
+      coarse[i] = x * 7;
+      fold.set(i, x * 11.7 + Math.sin(x * 4.1 + time) * 1.6);
+      grain.set(i, x * 8.1);
+      fine[i] = x * 22;
+      texture.set(i, x * 44.5);
+    }
+  }
+  function sample(depth: number) {
+    const z = depth * tau;
+    const falloff = Math.exp(-z * z);
+    ridge.set(row, z * .83);
+    swell.set(row, -z * 1.55);
+    crest.set(row, z * 1.32);
+    twist.set(row, z * 2.4);
+    fold.set(row, -z * 3.2);
+    grain.set(row, -z * 2.2);
+    texture.set(row, -z * 6.8);
+    for (let i = 0; i <= columns; i++) {
+      const ripples = swell.sine(i) * .047 + crest.cosine(i) * .045
+        + Math.sin(coarse[i] + z * 1.45 + twist.cosine(i) * 1.7) * .019
+        + fold.sine(i) * .012
+        + Math.cos(fine[i] + z * 4.4 + grain.cosine(i)) * .004
+        + texture.sine(i) * .0019;
+      heights[i] = ridge.cosine(i) * .095 + (1 - envelope[i] * falloff) * ripples;
+    }
+    return heights;
+  }
+  return { prepare, sample };
+}

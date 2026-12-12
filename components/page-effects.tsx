@@ -30,6 +30,7 @@ export function PageEffects() {
     let frame = 0;
     let lastDraw = -Infinity;
     let lastScroll = -1;
+    const started = performance.now();
     let height = 0;
     let targetX = 0;
     let targetY = 0;
@@ -131,7 +132,7 @@ export function PageEffects() {
       if (changed || now - lastDraw >= 1000 / 30 - 1) {
         mouseX += (targetX - mouseX) * .085;
         mouseY += (targetY - mouseY) * .085;
-        const focus = draw?.(still ? 0 : scroll, still ? 0 : now, still ? 0 : mouseX, still ? 0 : mouseY);
+        const focus = draw?.(still ? 0 : scroll, still ? 0 : now - started, still ? 0 : mouseX, still ? 0 : mouseY);
         if (changed) update(scroll, focus);
         lastDraw = now;
       }
@@ -172,7 +173,8 @@ export function PageEffects() {
 
   return (
     <div className="field-layer" aria-hidden="true">
-      <canvas className="field" ref={canvas} />
+      {/* The opening script sets the backing dimensions before hydration. */}
+      <canvas className="field" ref={canvas} suppressHydrationWarning />
     </div>
   );
 }

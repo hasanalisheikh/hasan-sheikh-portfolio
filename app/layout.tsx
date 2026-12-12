@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource/roboto-mono/400.css";
+import "@fontsource/roboto-mono/latin-400.css";
 import "@fontsource/roboto-mono/700.css";
 import "@fontsource/dotgothic16/latin-400.css";
 import "./globals.css";

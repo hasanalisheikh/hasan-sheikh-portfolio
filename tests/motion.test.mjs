@@ -138,3 +138,20 @@ test("the other five logo mattes are transparent while the artwork stays opaque"
     assert.equal(alpha(samples[id]), 1);
   }
 });
+
+test("cached contour calculations preserve the original mountain geometry", async () => {
+  const { elevation, terrainGrid } = await import("../lib/relief.ts");
+  const columns = 180;
+  const grid = terrainGrid(columns);
+  for (const [time, dx, dz] of [[0, 0, 0], [7.64, -.005, .125], [88, .004, .21]]) {
+    grid.prepare(time, dx);
+    for (let row = 0; row <= 80; row += 4) {
+      const depth = row / 80 + dz;
+      const heights = grid.sample(depth);
+      for (let column = 0; column <= columns; column++) {
+        const expected = elevation(column / columns + dx, depth, time);
+        assert.ok(Math.abs(heights[column] - expected) < 1e-7);
+      }
+    }
+  }
+});

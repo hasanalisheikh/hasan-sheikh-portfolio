@@ -13,7 +13,10 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--bg); color-scheme: dark; scroll-behavior: smooth; }
+html { background: var(--bg); color-scheme: dark; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.field.live) { scroll-behavior: smooth; }
+}
 body {
   position: relative;
   isolation: isolate;
@@ -89,10 +92,7 @@ main { overflow-x: clip; }
   overflow: visible;
   shape-rendering: crispEdges;
 }
-.px-row {
-  animation: turn-on 1ms steps(1) backwards, sweep 8s steps(1) infinite;
-  animation-delay: var(--row), calc(3s + var(--row));
-}
+.px-row { animation: sweep 8s steps(1) calc(3s + var(--row)) infinite; }
 @keyframes sweep {
   0%, 1.4% { opacity: 1; }
   .4% { opacity: .55; }

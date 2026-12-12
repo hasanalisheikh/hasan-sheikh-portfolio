@@ -1,31 +1,26 @@
+import { pixelRows } from "@/components/pixel-word";
 import { drawChapter, makeChapter } from "./chapters";
 import { flight, progress, transfer } from "./motion";
-import { elevation, sun } from "./relief";
+import { makeTerrain, sizeField } from "./hero";
+import { sun } from "./relief";
 import { makeValley } from "./valley";
 
 export function createField(canvas: HTMLCanvasElement, name: SVGSVGElement) {
-  const ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) return;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  const ratio = Math.min(window.devicePixelRatio, 2, 2600 / w);
-  canvas.width = Math.round(w * ratio);
-  canvas.height = Math.round(h * ratio);
-  ctx.scale(canvas.width / w, canvas.height / h);
-
+  const view = sizeField(canvas);
+  if (!view) return;
+  const { ctx, w, h, radius } = view;
+  const terrain = makeTerrain(ctx, w, h);
   const valley = makeValley(ctx, w, h);
   const chapters = [...document.querySelectorAll<HTMLElement>("[data-chapter]")].map(el =>
     makeChapter(el.dataset.chapter!, (el.getBoundingClientRect().top + window.scrollY) / h, w, h));
   const stops = chapters.map(chapter => chapter.top);
   const end = document.documentElement.scrollHeight / h - 1;
-  const rows = w < 800 ? 80 : 104;
-  const columns = Math.min(460, Math.max(172, Math.ceil(w / 3.8)));
-  const terrainHeight = Math.min(h, w * 1.35);
-  const radius = Math.min(h * .112, w * .142);
   const bounds = name.getBoundingClientRect();
   const scale = bounds.width / name.viewBox.baseVal.width;
-  const pixels = [...name.querySelectorAll("rect")].map((rect, i) => {
-    const box = rect.getBBox();
+  const blocks = [...name.querySelectorAll<SVGGElement>("[data-word]")].flatMap(
+    group => pixelRows(group.dataset.word!, Number(group.dataset.top)).flat()
+  );
+  const pixels = blocks.map((box, i) => {
     return {
       left: bounds.left + (box.x + box.width / 2) * scale,
       top: bounds.top + window.scrollY + (box.y + box.height / 2) * scale,
@@ -55,35 +50,11 @@ export function createField(canvas: HTMLCanvasElement, name: SVGSVGElement) {
       valley.water(vx, horizon, r, dz, seconds, opening);
       valley.land(vx, horizon, dz, (.95 + .38 * chapter) * opening,
         Math.sin(t * 2.9) * .042 * (1 - chapter) * (1 - arrival));
+    } else if (time > 0) {
+      valley.warm(dz);
     }
 
-    // Fly over the original terrain. The central pass opens first and the two
-    // flanks roll below the camera, uncovering the river beyond the ridge.
-    if (reveal < 1) {
-      const phase = time * .00027 + t * .81;
-      ctx.strokeStyle = "#fff";
-      ctx.fillStyle = "#000";
-      for (let j = 0; j <= rows; j++) {
-        const depth = j / rows;
-        const pitch = depth * Math.PI * 1.28;
-        const ground = h * (.662 + depth * .435);
-        ctx.beginPath();
-        for (let i = 0; i <= columns; i++) {
-          const u = i / columns;
-          const x = (u - .5) * w * (1.022 + reveal * .85) + w / 2;
-          const hill = elevation(u + mouseX * .016, depth + t * .24, phase + mouseY * .12);
-          const pass = .68 + .32 * Math.cos((u - .5) * Math.PI * 2) ** 4;
-          ctx.lineTo(x, ground + terrainHeight * hill + h * reveal * pass);
-        }
-        ctx.lineWidth = .73 + (j % 9 === 0 ? .55 : 0);
-        ctx.globalAlpha = Math.min(1, .53 + .32 * Math.sin(pitch * 4 + phase) ** 2 + (j % 9 === 0 ? .31 : 0));
-        ctx.stroke();
-        ctx.lineTo(2 * w, 2 * h);
-        ctx.lineTo(-w, 2 * h);
-        ctx.globalAlpha = 1;
-        ctx.fill();
-      }
-    }
+    if (reveal < 1) terrain(time, t, reveal, mouseX, mouseY);
 
     if (t > .035 && t < .65) {
       ctx.fillStyle = "#fff";

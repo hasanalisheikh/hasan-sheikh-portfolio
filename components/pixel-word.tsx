@@ -24,33 +24,30 @@ const VIEW_W = 511;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** One word of pixel lettering as 7 row groups, centred in the 511px viewBox. */
-export function PixelWord({ word, y, id }: { word: string; y: number; id?: string }) {
+/** Share the pixel positions between the compact SVG and its scroll animation. */
+export function pixelRows(word: string, y: number) {
   const letters = word.split("").filter((ch) => GLYPHS[ch]);
   const width = letters.length * 5 * PX_W + (letters.length - 1) * LETTER_GAP;
   const startX = (VIEW_W - width) / 2;
+  return Array.from({ length: 7 }, (_, row) =>
+    letters.flatMap((ch, i) => {
+      const left = startX + i * (5 * PX_W + LETTER_GAP);
+      return [...GLYPHS[ch][row]].flatMap((bit, column) => bit === "1" ? [{
+        x: round(left + column * PX_W), y: round(y + row * PX_H), width: PX_W, height: PX_H,
+      }] : []);
+    })
+  );
+}
 
+export function PixelWord({ word, y, id }: { word: string; y: number; id?: string }) {
   return (
-    <g id={id}>
-      {Array.from({ length: 7 }, (_, r) => (
-        <g key={r} className="px-row">
-          {letters.flatMap((ch, i) => {
-            const left = startX + i * (5 * PX_W + LETTER_GAP);
-            return GLYPHS[ch][r]
-              .split("")
-              .map((bit, c) =>
-                bit === "1" ? (
-                  <rect
-                    key={`${i}-${c}`}
-                    x={round(left + c * PX_W)}
-                    y={round(y + r * PX_H)}
-                    width={PX_W}
-                    height={PX_H}
-                  />
-                ) : null,
-              );
-          })}
-        </g>
+    <g id={id} data-word={word} data-top={y}>
+      {pixelRows(word, y).map((row, index) => (
+        <path
+          className="px-row"
+          key={index}
+          d={row.map(p => `M${p.x} ${p.y}h${p.width}v${p.height}h-${p.width}z`).join("")}
+        />
       ))}
     </g>
   );

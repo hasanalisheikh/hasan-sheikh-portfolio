@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
+import { buildSync } from "esbuild";
+
+// Include only the still opening frame in the HTML. It shares the animation's
+// drawing code, so even a long wait for hydration never swaps out the scene.
+const opening = buildSync({
+  entryPoints: ["lib/opening.ts"],
+  bundle: true,
+  write: false,
+  minify: true,
+  target: "es2020",
+}).outputFiles[0].text;
 
 const nextConfig: NextConfig = {
+  experimental: { inlineCss: true },
+  compiler: { defineServer: { __PORTFOLIO_OPENING__: opening } },
   devIndicators: false,
   outputFileTracingRoot: process.cwd(),
   images: {
