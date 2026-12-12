@@ -104,7 +104,7 @@ test("credits reach full size in the sky and leave enough room to read tall entr
   }
 });
 
-test("long mobile credits clear the Contact shortcut before they light up", () => {
+test("long mobile credits clear the banner shortcut before they light up", () => {
   for (const [height, text, clearance] of [[568, 211, 72], [667, 202, 74], [844, 180, 94]]) {
     const touching = height - clearance - text / 2;
     assert.equal(creditFrame(touching, text, height, clearance).opacity, 0);

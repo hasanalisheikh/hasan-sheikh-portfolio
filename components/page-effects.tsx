@@ -21,7 +21,7 @@ export function PageEffects() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const name = document.querySelector<SVGSVGElement>("#hero-lettering")!;
     const down = document.querySelector<HTMLElement>(".down")!;
-    const skip = document.querySelector<HTMLElement>(".credit-skip")!;
+    const skips = [...document.querySelectorAll<HTMLElement>(".section-skip")].map(el => ({ el, bottom: 0 }));
     let reveals: HTMLElement[] = [];
     const photo = document.querySelector<HTMLElement>(".about-portrait")!;
     const top = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
@@ -42,8 +42,8 @@ export function PageEffects() {
     let revealTops: number[] = [];
     let entrances: { el: HTMLElement; y: number; delay: number }[] = [];
     let end = 0;
-    let rollEnd = 0;
-    let skipClearance = 0;
+    let creditClearance = 0;
+    let projectCopy: ({ top: number; height: number } | undefined)[] = [];
     let credits: ({ center: number; textHeight: number } | undefined)[] = [];
     let artworks: ({ x: number; y: number } | undefined)[] = [];
 
@@ -64,10 +64,17 @@ export function PageEffects() {
         return top(el.parentElement!) + (text?.offsetTop ?? 0);
       });
       const mobile = window.matchMedia("(max-width: 799px)").matches;
-      rollEnd = mobile ? skip.parentElement!.getBoundingClientRect().bottom + window.scrollY : 0;
-      const skipStyle = getComputedStyle(skip);
-      skipClearance = mobile && skipStyle.justifySelf === "center"
-        ? skip.offsetHeight + parseFloat(skipStyle.bottom) : 0;
+      for (const skip of skips) {
+        skip.bottom = skip.el.parentElement!.getBoundingClientRect().bottom + window.scrollY;
+      }
+      const arrow = skips[0]?.el;
+      const skipStyle = arrow && mobile && !reduce.matches ? getComputedStyle(arrow) : null;
+      const clearance = skipStyle ? arrow.offsetHeight + parseFloat(skipStyle.bottom) : 0;
+      creditClearance = skipStyle?.justifySelf === "center" ? clearance : 0;
+      projectCopy = reveals.map(el => {
+        const copy = clearance && el.querySelector<HTMLElement>(".project-copy");
+        if (copy) return { top: layoutTop(copy) + clearance, height: copy.offsetHeight };
+      });
       credits = reveals.map(el => {
         const row = el.parentElement!;
         if (!mobile || !row.classList.contains("entry")) return;
@@ -88,10 +95,10 @@ export function PageEffects() {
       const cue = still ? 1 : 1 - progress(scroll, 0, height * .18);
       down.style.setProperty("--cue", String(cue));
       down.style.pointerEvents = cue > 0 ? "" : "none";
-      if (rollEnd) {
-        const light = still ? 1 : progress((rollEnd - scroll) / height, .43, .8);
-        skip.style.setProperty("--cue", light.toFixed(4));
-        skip.style.pointerEvents = light > 0 ? "" : "none";
+      for (const { el, bottom } of skips) {
+        const light = still ? 1 : progress((bottom - scroll) / height, .43, .8);
+        el.style.setProperty("--cue", light.toFixed(4));
+        el.style.pointerEvents = light > 0 ? "" : "none";
       }
       for (const { el, y, delay } of entrances) {
         const p = still ? 1 : entrance(y - scroll, height, y - end, delay);
@@ -104,10 +111,17 @@ export function PageEffects() {
           : scan(offset, height);
         const art = artworks[i];
         el.style.setProperty("--open", p.toFixed(4));
+        const copy = projectCopy[i];
+        if (copy) {
+          // Fade just the incoming lines behind the fixed tap target. Leave
+          // the logo flight and the soft shadow outside the text untouched.
+          const edge = height - (copy.top - scroll);
+          el.style.setProperty("--copy-edge", edge > copy.height + 64 ? "" : `${Math.max(0, edge)}px`);
+        }
         const credit = credits[i];
         if (credit) {
           const frame = still ? { opacity: 1, scale: 1 }
-            : creditFrame(credit.center - scroll, credit.textHeight, height, skipClearance);
+            : creditFrame(credit.center - scroll, credit.textHeight, height, creditClearance);
           el.style.setProperty("--light", frame.opacity.toFixed(4));
           el.style.setProperty("--depth", frame.scale.toFixed(4));
         }
@@ -160,8 +174,10 @@ export function PageEffects() {
       name.style.removeProperty("opacity");
       down.style.removeProperty("--cue");
       down.style.removeProperty("pointer-events");
-      skip.style.removeProperty("--cue");
-      skip.style.removeProperty("pointer-events");
+      for (const { el } of skips) {
+        el.style.removeProperty("--cue");
+        el.style.removeProperty("pointer-events");
+      }
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", resize);
       window.removeEventListener("resize", resize);

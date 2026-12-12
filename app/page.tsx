@@ -2,6 +2,7 @@ import Image from "next/image";
 import { MobileMenu } from "@/components/mobile-menu";
 import { logoAlpha } from "@/lib/logo";
 import { Experience } from "@/components/experience";
+import { SectionFlow } from "@/components/section-flow";
 import { PageEffects } from "@/components/page-effects";
 import { PixelWord } from "@/components/pixel-word";
 import {
@@ -48,13 +49,15 @@ function ProjectCard({ project }: { project: Project }) {
       data-reveal
     >
       <div className="project-card-body">
-        <h3 className="project-card-title">
-          <span>{title}{detail && <small>{detail}</small>}</span>
-          <svg viewBox="0 0 12 12" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
-            <path d="M2 0h10v10h-2V4H8v2H6v2H4v2H2v2H0v-2h2V8h2V6h2V4h2V2H2z" />
-          </svg>
-        </h3>
-        <p className="project-card-desc">{project.summary}</p>
+        <div className="project-copy">
+          <h3 className="project-card-title">
+            <span>{title}{detail && <small>{detail}</small>}</span>
+            <svg viewBox="0 0 12 12" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
+              <path d="M2 0h10v10h-2V4H8v2H6v2H4v2H2v2H0v-2h2V8h2V6h2V4h2V2H2z" />
+            </svg>
+          </h3>
+          <p className="project-card-desc">{project.summary}</p>
+        </div>
       </div>
       <div className="project-art">
         <div className="project-card-media">
@@ -159,13 +162,15 @@ export default function Home() {
           <LogoFilters />
           <div className="content">
             <h2 className="label" data-reveal>Projects</h2>
-            <div className="cards">
-              {projects.map((project, index) => (
-                <div key={project.id} className={index % 2 ? "slot right" : "slot"}>
-                  <ProjectCard project={project} />
-                </div>
-              ))}
-            </div>
+            <SectionFlow href="#experience" label="Skip to Experience">
+              <div className="cards">
+                {projects.map((project, index) => (
+                  <div key={project.id} className={index % 2 ? "slot right" : "slot"}>
+                    <ProjectCard project={project} />
+                  </div>
+                ))}
+              </div>
+            </SectionFlow>
           </div>
         </section>
 
@@ -177,7 +182,7 @@ export default function Home() {
         </section>
 
         <div className="contact-banner">
-          <p className="banner-line">
+          <p id="from-deep-fryers-to-deep-learning" className="banner-line">
             <span data-enter="0">FROM DEEP FRYERS</span>{" "}
             <span data-enter=".055">TO DEEP LEARNING</span>
           </p>
