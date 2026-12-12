@@ -82,10 +82,11 @@ export type Project = {
   /** One-line card copy for the homepage project list. */
   summary: string;
   image?: string;
-  /** Show the whole image (a square logo tile) centred on imageBg instead of cropping to fill. */
+  /** Show the whole image instead of cropping to fill. */
   imageContain?: boolean;
   imageScale?: number;
   imageOffsetY?: number;
+  /** Flat colour to remove from opaque tiles. Omit for transparent artwork. */
   imageBg?: string;
   tags: string[];
   github?: string;
@@ -95,21 +96,6 @@ export type Project = {
 };
 
 export const projects: Project[] = [
-  {
-    id: 6,
-    title: "Upscale Otago",
-    year: "2026",
-    description:
-      "Freelanced and built a responsive digital marketing website for a Dunedin client, shaping a cinematic brand experience around a clock-tower hero and visual storytelling. Added motion-led interactions, performance-minded media handling, and SEO optimisations across metadata, Open Graph, canonical URLs, keywords, and semantic page structure. Built with Next.js, React, TypeScript, Tailwind CSS, Lucide React, and Sharp.",
-    summary:
-      "Freelance digital marketing website for a Dunedin client. Built with Next.js, React, TypeScript, and Tailwind CSS.",
-    image: "/projects/logos/upscaleotago-tile.png",
-    imageContain: true,
-    imageBg: "#000000",
-    tags: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Lucide React", "Sharp"],
-    demo: "https://upscaleotago.com",
-    featured: true,
-  },
   {
     id: 5,
     title: "Harvora — Co-Founder & CTO",
@@ -123,6 +109,22 @@ export const projects: Project[] = [
     imageBg: "#000000",
     tags: ["Next.js", "FastAPI", "PostgreSQL", "PostGIS", "MapLibre GL", "Clerk", "Docker", "Gemma 4"],
     demo: "https://harvora.co.nz/",
+    featured: true,
+  },
+  {
+    id: 2,
+    title: "FactorLab",
+    year: "2026",
+    description:
+      "Built a full-stack quantitative research platform for backtesting and comparing systematic equity/ETF strategies against benchmarks. Developed six built-in strategies, including machine learning models using Ridge regression and LightGBM with walk-forward validation, plus downloadable tearsheets, portfolio analytics, and a side-by-side comparison dashboard.",
+    summary:
+      "A quantitative research platform for backtesting and comparing systematic equity/ETF strategies, with walk-forward validation for Ridge regression and LightGBM models.",
+    image: "/projects/logos/factorlab-tile.png",
+    imageContain: true,
+    imageBg: "#0b0c10",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Supabase", "PostgreSQL", "Python", "scikit-learn"],
+    github: "https://github.com/hasanalisheikh/factor-lab",
+    demo: "https://factor-lab.vercel.app/login",
     featured: true,
   },
   {
@@ -143,19 +145,18 @@ export const projects: Project[] = [
     featured: true,
   },
   {
-    id: 2,
-    title: "FactorLab",
+    id: 6,
+    title: "Upscale Otago",
     year: "2026",
     description:
-      "Built a full-stack quantitative research platform for backtesting and comparing systematic equity/ETF strategies against benchmarks. Developed six built-in strategies, including machine learning models using Ridge regression and LightGBM with walk-forward validation, plus downloadable tearsheets, portfolio analytics, and a side-by-side comparison dashboard.",
+      "Freelanced and built a responsive digital marketing website for a Dunedin client, shaping a cinematic brand experience around a clock-tower hero and visual storytelling. Added motion-led interactions, performance-minded media handling, and SEO optimisations across metadata, Open Graph, canonical URLs, keywords, and semantic page structure. Built with Next.js, React, TypeScript, Tailwind CSS, Lucide React, and Sharp.",
     summary:
-      "A quantitative research platform for backtesting and comparing systematic equity/ETF strategies, including ML models.",
-    image: "/projects/logos/factorlab-tile.png",
+      "Freelance digital marketing website for a Dunedin client. Built with Next.js, React, TypeScript, and Tailwind CSS.",
+    image: "/projects/logos/upscaleotago-tile.png",
     imageContain: true,
-    imageBg: "#0b0c10",
-    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Supabase", "PostgreSQL", "Python", "scikit-learn"],
-    github: "https://github.com/hasanalisheikh/factor-lab",
-    demo: "https://factor-lab.vercel.app/login",
+    imageBg: "#000000",
+    tags: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Lucide React", "Sharp"],
+    demo: "https://upscaleotago.com",
     featured: true,
   },
   {
@@ -166,9 +167,9 @@ export const projects: Project[] = [
       "Built an AI-powered, community-driven platform for reporting campus hazards, enabling faster delivery of critical information to security staff and centralizing safety data to support university decision-making. Awarded 1st place at the Deloitte × ServiceNow × University of Canterbury Hackathon during Tech Week NZ 2025.",
     summary:
       "An AI-powered platform for reporting campus hazards. 1st place at the Deloitte × ServiceNow × University of Canterbury Hackathon 2025.",
-    image: "/projects/logos/campusguard-tile.png",
+    image: "/projects/logos/campusguard.png",
     imageContain: true,
-    imageBg: "#e6e8e7",
+    imageScale: 0.74,
     tags: ["ServiceNow", "GenAI", "AI", "Security", "Data Analytics"],
     github: "",
     demo: "",

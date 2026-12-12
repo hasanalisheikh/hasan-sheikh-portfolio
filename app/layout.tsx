@@ -1,20 +1,8 @@
 import type { Metadata } from "next";
-import { DotGothic16, Roboto_Mono } from "next/font/google";
+import "@fontsource/roboto-mono/400.css";
+import "@fontsource/roboto-mono/700.css";
+import "@fontsource/dotgothic16/latin-400.css";
 import "./globals.css";
-
-const robotoMono = Roboto_Mono({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-roboto-mono",
-});
-
-const dotGothic = DotGothic16({
-  weight: "400",
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-dotgothic",
-});
 
 export const metadata: Metadata = {
   title: "Hasan Sheikh",
@@ -34,19 +22,13 @@ export const metadata: Metadata = {
   },
 };
 
-// Hide the pixel rows and card media before first paint so the reveal animations don't flash.
-const preAnimate = `try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('js-animate')}}catch(e){}`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${robotoMono.variable} ${dotGothic.variable}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: preAnimate }} />
-      </head>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

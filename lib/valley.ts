@@ -1,0 +1,190 @@
+import { elevation } from "./relief";
+import { progress } from "./motion";
+
+const spacing = .037;
+const far = 8;
+const samples = 212;
+const lateral = Float32Array.from({ length: samples }, (_, i) => .0025 * i + .00034 * i * i);
+
+/** A cross section of one bank in world space. Store the vertices once, so
+ * moving the camera (including backwards) always reveals the same geography. */
+function ridge(z: number, side: number) {
+  const bank = .34 + .06 * Math.sin(z * 2.8 + side) + side * .125 * Math.sin(z * 1.65);
+  const peak = .91 + .18 * Math.sin(z * 1.83 + side * 1.67);
+  const heights = lateral.map(u => {
+    const a = elevation(u * .22 + side * .36, z * .125, side);
+    const range = .48 + .45 * Math.sin(u * 3.9 + z * 1.75 + side * 4) ** 2;
+    return (.36 + .39 * u + .47 * range + 1.95 * a) * (1 - Math.exp(-3.7 * u)) * peak;
+  });
+  return { bank, heights };
+}
+
+export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const sections = new Map<number, ReturnType<typeof ridge>>();
+  const relief = Math.min(h, w * 1.24);
+  const stars = Array.from({ length: Math.round(Math.min(425, w * .35)) }, (_, i) => ({
+    angle: i * 2.39996,
+    seed: (i * 137.451) % 1,
+    size: .55 + (i % 7) * .16,
+  }));
+
+  // Short rays with a one-pixel core repeat the shape of the brightest stars
+  // in the water. Both layers are projected from the same horizon.
+  function glint(x: number, y: number, radius: number, brightness: number) {
+    ctx.globalAlpha = brightness * .48;
+    ctx.fillRect(x - radius, y, 2 * radius, .8);
+    ctx.fillRect(x, y - radius, .8, 2 * radius);
+    ctx.globalAlpha = brightness;
+    ctx.fillRect(x - .7, y - .7, 2.1, 2.1);
+  }
+
+  function meteors(time: number, distance: number) {
+    const phase = time / 6.8 + distance * .21;
+    const cycle = Math.floor(phase);
+    const t = (phase - cycle) * 4.6;
+    if (t >= 1 || t === 0) return;
+    const side = cycle % 2 ? -1 : 1;
+    const dx = side * Math.min(w * .36, h * .52);
+    const dy = Math.min(h * .17, w * .24);
+    const x = w * (side === 1 ? .015 : .985) + dx * t;
+    const y = h * (.045 + .032 * Math.sin(cycle * 5.1)) + dy * t;
+    const tail = .4 * Math.sin(Math.PI * .8 * t);
+    const light = Math.sin(t * Math.PI) ** 2;
+    const trail = ctx.createLinearGradient(x - dx * tail, y - dy * tail, x, y);
+    trail.addColorStop(0, "#ffffff00");
+    trail.addColorStop(.76, "#ffffff52");
+    trail.addColorStop(1, "#fff");
+    ctx.strokeStyle = trail;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = light;
+    ctx.beginPath();
+    ctx.moveTo(x - dx * tail, y - dy * tail);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    glint(x, y, 3.2, light);
+  }
+
+  function sky(vx: number, horizon: number, distance: number, time: number, alpha: number) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(vx, horizon, 0, vx, horizon, .68 * h);
+    glow.addColorStop(0, "#494949");
+    glow.addColorStop(.16, "#202020");
+    glow.addColorStop(.56, "#080808");
+    glow.addColorStop(1, "#000");
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, horizon);
+    ctx.fillStyle = "#fff";
+    for (const { angle, seed, size } of stars) {
+      const z = (seed + distance * .086 + time * .003) % 1;
+      const depth = .045 + z * z;
+      const x = vx + w * Math.cos(angle) * depth;
+      const y = horizon - h * Math.abs(Math.sin(angle)) * depth;
+      if (x < 0 || x > w || y < 0) continue;
+      ctx.globalAlpha = (.32 + .68 * alpha) * Math.sin(Math.PI * z) * (.58 + .32 * Math.sin(time + angle));
+      ctx.fillRect(x, y, size, size);
+      if (seed > .966) {
+        const flash = Math.cos(time * .73 + angle) ** 12;
+        glint(x, y, 2 + flash * 4, ctx.globalAlpha * (.6 + .4 * flash));
+      }
+    }
+    meteors(time, distance);
+    ctx.restore();
+  }
+
+  function water(vx: number, horizon: number, radius: number, distance: number, time: number, opening: number) {
+    const depth = h - horizon;
+    const gradient = ctx.createLinearGradient(0, horizon, 0, h);
+    gradient.addColorStop(0, "#363636");
+    gradient.addColorStop(.1, "#151515");
+    gradient.addColorStop(.65, "#030303");
+    gradient.addColorStop(1, "#000");
+    ctx.globalAlpha = opening;
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, horizon, w, depth);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, horizon, w, 1);
+    // Perspective-correct ripples. The light breaks into long dashes nearest
+    // the camera, and fine horizontal lines at the foot of the sun.
+    for (let i = 0; i < 385; i++) {
+      const wave = (i / 385 + distance * .14 + time * .012) % 1;
+      const k = wave ** 2;
+      const y = horizon + k * depth;
+      const drift = Math.sin(i * 14.4 + time * .62) * Math.cos(i * 7.33 + time * .8);
+      const spread = radius * (.95 + k * 1.8);
+      const x = vx + spread * drift;
+      const length = (1 + spread * (.03 + .48 * Math.sin(i * 4.29) ** 4)) * (.36 + .68 * wave);
+      ctx.globalAlpha = opening * (.25 + .7 * Math.cos(i * 4.4 + time) ** 2) * (1 - k) * (1 - Math.abs(drift) * .77);
+      ctx.fillRect(x - length / 2, y, length, .65 + k * 1.3);
+      if (i % 17 === 0 && wave > .17) {
+        const flash = Math.cos(time * 1.7 + i) ** 14;
+        glint(x, y, 4 * (1 + k), opening * flash * Math.sin(Math.PI * wave));
+      }
+      if (i % 3 === 0) {
+        ctx.globalAlpha = opening * .15 * (1 - k);
+        ctx.fillRect(vx + w * drift * .75, y, length * 2.4, .75);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function land(vx: number, horizon: number, distance: number, light: number, bankAngle: number) {
+    const end = Math.floor((distance + far) / spacing);
+    const near = Math.ceil((distance + .104) / spacing);
+    // Retain only a short stretch of cached terrain on long idle sessions.
+    if (sections.size > 2200) {
+      for (const key of sections.keys()) {
+        if (Math.abs(key) < near - 300 || Math.abs(key) > end + 300) sections.delete(key);
+      }
+    }
+    ctx.fillStyle = "#000";
+    ctx.strokeStyle = "#fff";
+    for (let index = end; index >= near; index--) {
+      const z = index * spacing;
+      const ahead = z - distance;
+      const scale = .55 / ahead;
+      const fog = progress(ahead, far, far - 2) * progress(ahead, .104, .35);
+      const shore = horizon + h * .49 * scale;
+      for (const side of [-1, 1]) {
+        const key = index * side;
+        let strip = sections.get(key);
+        if (!strip) {
+          strip = ridge(z, side);
+          sections.set(key, strip);
+        }
+        const step = side * w * scale;
+        const start = vx + step * strip.bank;
+        const edge = side === 1 ? w + 1 : -1;
+        if ((start - edge) * side > 0) continue;
+        const outline = new Path2D();
+        outline.moveTo(start, shore);
+        for (let i = 1; i < samples; i++) {
+          const x = start + lateral[i] * step;
+          const y = shore - strip.heights[i] * relief * scale + bankAngle * (x - vx);
+          outline.lineTo(x, y);
+          if ((x - edge) * side >= 0) break;
+        }
+        // Close the face at its own waterline. The nearer river surface
+        // must remain visible between the banks as the shore widens.
+        const face = new Path2D(outline);
+        face.lineTo(edge, shore);
+        face.closePath();
+        ctx.globalAlpha = fog;
+        ctx.fill(face);
+        const highlight = index % 7 === 0;
+        ctx.globalAlpha = Math.min(1, fog * light * (.2 + .55 * Math.sqrt(Math.min(1, scale))) * (highlight ? 1.25 : .77));
+        ctx.lineWidth = highlight ? 1.21 : .78;
+        ctx.stroke(outline);
+        if (shore < h) {
+          ctx.globalAlpha = fog * light * (.18 + .34 * Math.sin(z * 31) ** 2);
+          ctx.fillStyle = "#ccc";
+          const glint = 1 + scale * w * .021;
+          ctx.fillRect(start - (side > 0 ? glint : 0), shore, glint, Math.min(1.3, scale * 3));
+          ctx.fillStyle = "#000";
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  return { sky, water, land };
+}

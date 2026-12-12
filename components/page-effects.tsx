@@ -1,168 +1,178 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { createField } from "@/lib/field";
+import { creditFrame, entrance, progress, projection, scan } from "@/lib/motion";
 
-/** The Juice page's behaviour: pixel-row reveals, scroll strips, stepped card reveal, eased in-page scrolling. */
+// Transforms must never move their own scroll triggers on resize or font load.
+function layoutTop(el: HTMLElement) {
+  let y = 0;
+  for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) {
+    y += node.offsetTop;
+  }
+  return y;
+}
+
 export function PageEffects() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
-    const cleanups: Array<() => void> = [];
+    const field = canvas.current!;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const name = document.querySelector<SVGSVGElement>("#hero-lettering")!;
+    const down = document.querySelector<HTMLElement>(".down")!;
+    const skip = document.querySelector<HTMLElement>(".credit-skip")!;
+    let reveals: HTMLElement[] = [];
+    const photo = document.querySelector<HTMLElement>(".about-portrait")!;
+    const top = (el: Element) => el.getBoundingClientRect().top + window.scrollY;
 
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const rows = (sel: string) => Array.from(document.querySelectorAll<SVGGElement>(`${sel} .px-row`));
+    let draw: ReturnType<typeof createField>;
+    let frame = 0;
+    let lastDraw = -Infinity;
+    let lastScroll = -1;
+    let height = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let mouseX = 0;
+    let mouseY = 0;
+    let dirty = true;
+    let projectsTop = 0;
+    let aboutTop = 0;
+    let revealTops: number[] = [];
+    let entrances: { el: HTMLElement; y: number; delay: number }[] = [];
+    let end = 0;
+    let rollEnd = 0;
+    let skipClearance = 0;
+    let credits: ({ center: number; textHeight: number } | undefined)[] = [];
+    let artworks: ({ x: number; y: number } | undefined)[] = [];
 
-    if (!reducedMotion) {
-      document.documentElement.classList.add("js-animate");
-
-      // 1. Hero pixel row-by-row reveal: first word (60ms/row), then +120ms, second word (60ms/row)
-      const heroFirst = rows("#hero-first");
-      const heroSecond = rows("#hero-second");
-      heroFirst.forEach((row, idx) => later(() => row.classList.add("is-visible"), idx * 60));
-      const secondStart = heroFirst.length * 60 + 120;
-      heroSecond.forEach((row, idx) => later(() => row.classList.add("is-visible"), secondStart + idx * 60));
-
-      // 1b. Arcade "attract mode" idle loop on the hero name, once the reveal has finished.
-      //     All steps are instant on/off, like the reveal: no fades.
-      const heroRows = [...heroFirst, ...heroSecond];
-      const heroPixels = Array.from(document.querySelectorAll<SVGRectElement>("#hero-lettering rect"));
-      const heroEl = document.getElementById("hero-lettering");
-      let heroOnScreen = true;
-      const idleActive = () => heroOnScreen && document.visibilityState === "visible";
-      const idleIntervals: number[] = [];
-
-      // Twinkle: a random pixel blinks off for a moment.
-      const twinkle = () => {
-        if (!idleActive() || !heroPixels.length) return;
-        const px = heroPixels[Math.floor(Math.random() * heroPixels.length)];
-        px.style.opacity = "0";
-        window.setTimeout(() => (px.style.opacity = ""), 90 + Math.random() * 140);
-      };
-      // Scan wipe: a dark scanline steps down both words, one row at a time.
-      const scanWipe = () => {
-        if (!idleActive()) return;
-        heroRows.forEach((row, idx) => {
-          window.setTimeout(() => (row.style.opacity = "0"), idx * 45);
-          window.setTimeout(() => (row.style.opacity = ""), idx * 45 + 70);
-        });
-      };
-      // Glitch: one row jumps a pixel sideways and snaps back, twice.
-      const glitch = () => {
-        if (!idleActive() || !heroRows.length) return;
-        const row = heroRows[Math.floor(Math.random() * heroRows.length)];
-        const shift = (Math.random() < 0.5 ? -1 : 1) * 9.8;
-        [0, 160].forEach((t) => {
-          window.setTimeout(() => row.setAttribute("transform", `translate(${shift} 0)`), t);
-          window.setTimeout(() => row.removeAttribute("transform"), t + 80);
-        });
-      };
-
-      const idleStart = secondStart + heroSecond.length * 60 + 900;
-      later(() => {
-        idleIntervals.push(window.setInterval(twinkle, 110));
-        idleIntervals.push(window.setInterval(scanWipe, 4200));
-        idleIntervals.push(window.setInterval(glitch, 6500));
-      }, idleStart);
-
-      if (heroEl && "IntersectionObserver" in window) {
-        const heroObserver = new IntersectionObserver((entries) => {
-          heroOnScreen = entries.some((e) => e.isIntersecting);
-        });
-        heroObserver.observe(heroEl);
-        cleanups.push(() => heroObserver.disconnect());
-      }
-      cleanups.push(() => idleIntervals.forEach((id) => window.clearInterval(id)));
-
-      // 2. Scroll-linked horizontal strip slide
-      const strips = Array.from(document.querySelectorAll<HTMLElement>(".js-scroll-strip"));
-      let ticking = false;
-      const updateStrips = () => {
-        ticking = false;
-        const vh = window.innerHeight || 800;
-        for (const el of strips) {
-          const rect = el.parentElement!.getBoundingClientRect();
-          const progress = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
-          const maxShift = parseFloat(el.getAttribute("data-max-shift") || "") || 200;
-          el.style.transform = `translate3d(${(-progress * maxShift).toFixed(1)}px, 0, 0)`;
-        }
-      };
-      const onScroll = () => {
-        if (!ticking) {
-          window.requestAnimationFrame(updateStrips);
-          ticking = true;
-        }
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
-      cleanups.push(() => window.removeEventListener("scroll", onScroll));
-      updateStrips();
-
-      // 3. Project cards stepped uncover on scroll
-      const cards = Array.from(document.querySelectorAll<HTMLElement>(".js-project-card"));
-      if ("IntersectionObserver" in window) {
-        const projectsObserver = new IntersectionObserver(
-          (entries, obs) => {
-            if (entries.some((e) => e.isIntersecting)) {
-              cards.forEach((card, idx) => later(() => card.classList.add("is-revealed"), idx * 80));
-              obs.disconnect();
-            }
-          },
-          { threshold: 0.15 },
-        );
-        const projectsSection = document.getElementById("projects");
-        if (projectsSection) projectsObserver.observe(projectsSection);
-        cleanups.push(() => projectsObserver.disconnect());
-      } else {
-        cards.forEach((c) => c.classList.add("is-revealed"));
-      }
+    function measure() {
+      height = window.innerHeight;
+      reveals = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
+      draw = createField(field, name);
+      projectsTop = top(document.getElementById("projects")!);
+      aboutTop = top(document.getElementById("about")!);
+      end = document.documentElement.scrollHeight - height;
+      entrances = [...document.querySelectorAll<HTMLElement>("[data-enter]")].map(el => ({
+        el, y: layoutTop(el), delay: Number(el.dataset.enter),
+      }));
+      field.classList.toggle("live", !!draw && !reduce.matches);
+      // All triggers are stable wrappers, independent of the effects inside them.
+      revealTops = reveals.map(el => {
+        const text = el.querySelector<HTMLElement>(".project-card-body");
+        return top(el.parentElement!) + (text?.offsetTop ?? 0);
+      });
+      const mobile = window.matchMedia("(max-width: 799px)").matches;
+      rollEnd = mobile ? skip.parentElement!.getBoundingClientRect().bottom + window.scrollY : 0;
+      const skipStyle = getComputedStyle(skip);
+      skipClearance = mobile && skipStyle.justifySelf === "center"
+        ? skip.offsetHeight + parseFloat(skipStyle.bottom) : 0;
+      credits = reveals.map(el => {
+        const row = el.parentElement!;
+        if (!mobile || !row.classList.contains("entry")) return;
+        return { center: top(row) + row.offsetHeight / 2, textHeight: el.offsetHeight };
+      });
+      artworks = reveals.map(el => {
+        const art = el.querySelector<HTMLElement>(".project-art");
+        if (!art) return;
+        const rect = art.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 + window.scrollY };
+      });
+      dirty = false;
     }
 
-    // 4. In-page links: an eased scroll that stays gentle over long distances.
-    //    The browser's native smooth scroll crosses the page in ~1s and jumps
-    //    up to ~170px a frame mid-way, which reads as jitter.
-    let scrollFrame = 0;
-    const stopScroll = () => window.cancelAnimationFrame(scrollFrame);
-    const ease = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2; // ease-in-out sine
-    const onAnchorClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
-      const hash = link?.getAttribute("href") ?? "";
-      const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
-      if (!link || !target) return;
-      e.preventDefault();
-      stopScroll();
-      const startY = window.scrollY;
-      const maxY = document.documentElement.scrollHeight - window.innerHeight;
-      const endY = Math.min(maxY, Math.max(0, target.getBoundingClientRect().top + startY));
-      const distance = endY - startY;
-      history.pushState(null, "", hash);
-      if (reducedMotion || Math.abs(distance) < 2) {
-        window.scrollTo({ top: endY, behavior: "instant" });
-        return;
+    function update(scroll: number, focus?: { x: number; y: number }) {
+      const still = reduce.matches;
+      name.style.opacity = !still && draw && scroll > height * .035 ? "0" : "1";
+      const cue = still ? 1 : 1 - progress(scroll, 0, height * .18);
+      down.style.setProperty("--cue", String(cue));
+      down.style.pointerEvents = cue > 0 ? "" : "none";
+      if (rollEnd) {
+        const light = still ? 1 : progress((rollEnd - scroll) / height, .43, .8);
+        skip.style.setProperty("--cue", light.toFixed(4));
+        skip.style.pointerEvents = light > 0 ? "" : "none";
       }
-      const duration = Math.min(1400, Math.max(600, 400 + Math.abs(distance) * 0.35));
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const t = Math.min(1, (now - t0) / duration);
-        window.scrollTo({ top: startY + distance * ease(t), behavior: "instant" });
-        if (t < 1) scrollFrame = window.requestAnimationFrame(step);
-      };
-      scrollFrame = window.requestAnimationFrame(step);
-    };
-    document.addEventListener("click", onAnchorClick);
-    // Let the user take over mid-scroll with the wheel, a touch or a key.
-    const interrupts = ["wheel", "touchstart", "keydown"] as const;
-    interrupts.forEach((ev) => window.addEventListener(ev, stopScroll, { passive: true }));
-    cleanups.push(() => {
-      stopScroll();
-      document.removeEventListener("click", onAnchorClick);
-      interrupts.forEach((ev) => window.removeEventListener(ev, stopScroll));
-    });
+      for (const { el, y, delay } of entrances) {
+        const p = still ? 1 : entrance(y - scroll, height, y - end, delay);
+        el.style.setProperty("--enter", p.toFixed(4));
+      }
+      reveals.forEach((el, i) => {
+        const offset = revealTops[i] - scroll;
+        const p = still ? 1 : el.classList.contains("label")
+          ? progress(offset / height, .7, .43)
+          : scan(offset, height);
+        const art = artworks[i];
+        el.style.setProperty("--open", p.toFixed(4));
+        const credit = credits[i];
+        if (credit) {
+          const frame = still ? { opacity: 1, scale: 1 }
+            : creditFrame(credit.center - scroll, credit.textHeight, height, skipClearance);
+          el.style.setProperty("--light", frame.opacity.toFixed(4));
+          el.style.setProperty("--depth", frame.scale.toFixed(4));
+        }
+        if (art) {
+          const pose = !still && focus && projection(art.x, art.y - scroll, height, focus.x, focus.y);
+          el.style.setProperty("--art", pose ? pose.opacity.toFixed(4) : "1");
+          el.style.setProperty("--approach", pose && pose.opacity > 0 && pose.scale < 1
+            ? `translate(${pose.x}px,${pose.y}px) scale(${pose.scale})` : "none");
+        }
+      });
+      const photoPan = still ? 0 : progress(scroll, aboutTop - height, projectsTop) - .5;
+      photo.style.setProperty("--parallax", `${photoPan * 10}%`);
+    }
 
+    function render(now: number) {
+      frame = 0;
+      const resized = dirty;
+      if (dirty) measure();
+      const scroll = Math.max(0, window.scrollY);
+      const changed = scroll !== lastScroll || resized;
+      const still = reduce.matches;
+      if (changed || now - lastDraw >= 1000 / 30 - 1) {
+        mouseX += (targetX - mouseX) * .085;
+        mouseY += (targetY - mouseY) * .085;
+        const focus = draw?.(still ? 0 : scroll, still ? 0 : now, still ? 0 : mouseX, still ? 0 : mouseY);
+        if (changed) update(scroll, focus);
+        lastDraw = now;
+      }
+      lastScroll = scroll;
+      if (!still) frame = requestAnimationFrame(render);
+    }
+
+    function resize() {
+      dirty = true;
+      if (!frame) frame = requestAnimationFrame(render);
+    }
+    function pointer(event: PointerEvent) {
+      if (event.pointerType !== "mouse") return;
+      targetX = event.clientX / window.innerWidth - .5;
+      targetY = event.clientY / height - .5;
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(document.body);
+    document.fonts.addEventListener("loadingdone", resize);
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", pointer, { passive: true });
+    reduce.addEventListener("change", resize);
+    render(performance.now());
     return () => {
-      timers.forEach((t) => window.clearTimeout(t));
-      cleanups.forEach((fn) => fn());
+      name.style.removeProperty("opacity");
+      down.style.removeProperty("--cue");
+      down.style.removeProperty("pointer-events");
+      skip.style.removeProperty("--cue");
+      skip.style.removeProperty("pointer-events");
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", resize);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", pointer);
+      reduce.removeEventListener("change", resize);
+      cancelAnimationFrame(frame);
     };
   }, []);
 
-  return null;
+  return (
+    <div className="field-layer" aria-hidden="true">
+      <canvas className="field" ref={canvas} />
+    </div>
+  );
 }
