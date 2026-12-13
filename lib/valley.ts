@@ -57,7 +57,9 @@ export function makeValley(ctx: DrawingContext, w: number, h: number) {
     const near = Math.floor(distance / spacing);
     trim(near, end);
     prepared = Math.max(prepared, near);
-    for (let i = 0; i < 6 && prepared < end; i++) {
+    // Have both banks ready in the first dozen idle frames, including
+    // when someone starts scrolling shortly after landing on the page.
+    for (let i = 0; i < 18 && prepared < end; i++) {
       prepared++;
       ridge(prepared);
       ridge(-prepared);
@@ -184,31 +186,30 @@ export function makeValley(ctx: DrawingContext, w: number, h: number) {
       const scale = .55 / ahead;
       const fog = progress(ahead, far, far - 2) * progress(ahead, .104, .35);
       const shore = horizon + h * .49 * scale;
-      for (const side of [-1, 1]) {
+      for (let side = -1; side <= 1; side += 2) {
         const strip = ridge(index * side);
         const step = side * w * scale;
         const start = vx + step * strip.bank;
         const edge = side === 1 ? w + 1 : -1;
         if ((start - edge) * side > 0) continue;
-        const outline = new Path2D();
-        outline.moveTo(start, shore);
+        ctx.beginPath();
+        ctx.moveTo(start, shore);
         for (let i = 1; i < samples; i++) {
           const x = start + lateral[i] * step;
           const y = shore - strip.heights[i] * relief * scale + bankAngle * (x - vx);
-          outline.lineTo(x, y);
+          ctx.lineTo(x, y);
           if ((x - edge) * side >= 0) break;
         }
-        // Close the face at its own waterline. The nearer river surface
-        // must remain visible between the banks as the shore widens.
-        const face = new Path2D(outline);
-        face.lineTo(edge, shore);
-        face.closePath();
+        // The return to shore is outside the viewport. Fill implicitly
+        // closes the waterline, whereas stroke leaves it open. This saves
+        // two Path2D allocations and a copy for every contour.
+        ctx.lineTo(edge, shore);
         ctx.globalAlpha = fog;
-        ctx.fill(face);
+        ctx.fill();
         const highlight = index % 7 === 0;
         ctx.globalAlpha = Math.min(1, fog * light * (.2 + .55 * Math.sqrt(Math.min(1, scale))) * (highlight ? 1.25 : .77));
         ctx.lineWidth = highlight ? 1.21 : .78;
-        ctx.stroke(outline);
+        ctx.stroke();
         if (shore < h) {
           ctx.globalAlpha = fog * light * (.18 + .34 * Math.sin(z * 31) ** 2);
           ctx.fillStyle = "#ccc";

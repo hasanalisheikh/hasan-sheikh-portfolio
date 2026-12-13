@@ -33,6 +33,14 @@ export function measureField({ w, h, dpr }: Viewport, name: SVGSVGElement) {
 export type Layout = ReturnType<typeof measureField>;
 export type Frame = { scroll: number; time: number; mouseX: number; mouseY: number };
 
+// Mobile toolbars change the visible height without moving the document.
+// Keep the measured glyphs and convert chapter offsets back to screen units.
+export function fitHeight(layout: Layout, h: number): Layout {
+  if (h === layout.h) return layout;
+  const ratio = layout.h / h;
+  return { ...layout, h, stops: layout.stops.map(stop => stop * ratio), end: (layout.end + 1) * ratio - 1 };
+}
+
 export function cameraAt({ w, h, stops, end }: Layout, { scroll, mouseX, mouseY }: Frame) {
   const t = scroll / h;
   const camera = flight(t, stops);

@@ -4,11 +4,8 @@ import { chapterFrame, progress } from "./motion";
 
 /** Build the two signs out of the very same pixel alphabet as the name.
  * Each block has a fixed point on the lake from which it lifts off. */
-export function makeChapter(text: string, top: number, width: number, height: number) {
-  const columns = text.length * 7 - 2;
-  const unit = Math.min(width * (width < 800 ? .91 : .81) / columns, height * .025);
-  const row = Math.min(height * .023, unit * (width < 800 ? 1.48 : 1.08));
-  const blocks = [...text].flatMap((ch, letter) =>
+function chapterBlocks(text: string, columns: number) {
+  return [...text].flatMap((ch, letter) =>
     GLYPHS[ch].flatMap((bits, y) => [...bits].flatMap((bit, x) => {
       if (bit !== "1") return [];
       const column = letter * 7 + x;
@@ -19,6 +16,20 @@ export function makeChapter(text: string, top: number, width: number, height: nu
       }];
     })),
   );
+}
+
+// Only the screen projection changes when a browser toolbar retracts.
+const signs = new Map<string, ReturnType<typeof chapterBlocks>>();
+
+export function makeChapter(text: string, top: number, width: number, height: number) {
+  const columns = text.length * 7 - 2;
+  const unit = Math.min(width * (width < 800 ? .91 : .81) / columns, height * .025);
+  const row = Math.min(height * .023, unit * (width < 800 ? 1.48 : 1.08));
+  let blocks = signs.get(text);
+  if (!blocks) {
+    blocks = chapterBlocks(text, columns);
+    signs.set(text, blocks);
+  }
   return { top, blocks, unit, row };
 }
 

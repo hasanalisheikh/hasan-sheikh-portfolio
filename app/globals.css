@@ -42,6 +42,7 @@
 html { background: var(--bg); color-scheme: dark; }
 @media (prefers-reduced-motion: no-preference) {
   html.motion { scroll-behavior: smooth; }
+  html.motion .nearby { will-change: transform, opacity; }
 }
 body {
   position: relative;

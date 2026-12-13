@@ -1,13 +1,17 @@
-import { createField, type Frame, type Layout } from "./field";
+import { createField, fitHeight, type Frame, type Layout } from "./field";
 
-type DrawRequest = { surface?: OffscreenCanvas; layout?: Layout; frame: Frame };
+type DrawRequest = { surface?: OffscreenCanvas; layout?: Layout; height?: number; frame: Frame };
 
 export function workerLoop() {
   let canvas: OffscreenCanvas;
+  let layout: Layout;
   let draw: ReturnType<typeof createField>;
   self.onmessage = ({ data }: MessageEvent<DrawRequest>) => {
     if (data.surface) canvas = data.surface;
-    if (data.layout) draw = createField(canvas, data.layout);
+    if (data.layout || data.height !== undefined) {
+      layout = data.layout ?? fitHeight(layout, data.height!);
+      draw = createField(canvas, layout);
+    }
     draw(data.frame);
     self.postMessage(null);
   };
@@ -20,18 +24,28 @@ export function renderer(canvas: HTMLCanvasElement, source: string) {
   let draw: ReturnType<typeof createField>;
   let layout: Layout;
   let latest: Frame;
-  let pending: DrawRequest | undefined;
+  let sent: Layout | undefined;
+  let pending = false;
   let busy = false;
   let started = false;
 
-  function submit(request: DrawRequest) {
-    // A long scroll must never build a queue of stale frames.
+  function submit(surface?: OffscreenCanvas) {
+    // Only the most recent frame is useful after a long draw. Compare with
+    // the last layout the worker actually received, even across a rotation.
     if (busy) {
-      pending = { ...pending, ...request };
+      pending = true;
       return;
     }
+    pending = false;
     busy = true;
-    worker!.postMessage(request, request.surface ? [request.surface] : []);
+    const request: DrawRequest = { frame: latest };
+    if (surface) request.surface = surface;
+    if (sent !== layout) {
+      if (sent?.pixels === layout.pixels) request.height = layout.h;
+      else request.layout = layout;
+      sent = layout;
+    }
+    worker!.postMessage(request, surface ? [surface] : []);
   }
 
   function startWorker() {
@@ -41,7 +55,8 @@ export function renderer(canvas: HTMLCanvasElement, source: string) {
     function fallback() {
       worker?.terminate();
       worker = undefined;
-      pending = undefined;
+      pending = false;
+      sent = undefined;
       draw = createField(canvas, layout);
       draw(latest);
       if (layer.isConnected) layer.replaceWith(canvas);
@@ -57,13 +72,9 @@ export function renderer(canvas: HTMLCanvasElement, source: string) {
           canvas.width = 1;
         }
         busy = false;
-        if (pending) {
-          const request = pending;
-          pending = undefined;
-          submit(request);
-        }
+        if (pending) submit();
       };
-      submit({ surface, layout, frame: latest });
+      submit(surface);
     } catch {
       fallback();
     } finally {
@@ -76,7 +87,7 @@ export function renderer(canvas: HTMLCanvasElement, source: string) {
     const changed = next !== layout;
     layout = next;
     if (worker) {
-      submit(changed ? { layout, frame } : { frame });
+      submit();
     } else {
       if (changed) draw = createField(canvas, layout);
       draw(frame);
