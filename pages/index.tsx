@@ -1,9 +1,11 @@
+import { useEffect } from "react";
+import type { PageConfig } from "next";
 import Image from "next/image";
 import { MobileMenu } from "@/components/mobile-menu";
 import { logoAlpha } from "@/lib/logo";
 import { Experience } from "@/components/experience";
 import { SectionFlow } from "@/components/section-flow";
-import { PageEffects } from "@/components/page-effects";
+import Head from "next/head";
 import { PixelWord } from "@/components/pixel-word";
 import {
   personalInfo,
@@ -13,7 +15,8 @@ import {
 } from "@/lib/data";
 
 const [firstName, lastName] = personalInfo.name.toUpperCase().split(" ");
-declare const __PORTFOLIO_OPENING__: string;
+// Static HTML with a small, independent animation runtime. No client router.
+export const config: PageConfig = { unstable_runtimeJS: false };
 
 /** Keep the original image and its colours. Mask only the backdrop. */
 function LogoFilters() {
@@ -103,10 +106,30 @@ function NavBar({ className, label }: { className: string; label: string }) {
 }
 
 export default function Home() {
+  // Next hides the document until hydration in dev. Wait for layout before
+  // measuring it there. The static build starts directly from the HTML.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "development") void import("@/lib/playback");
+  }, []);
+
   return (
     <>
-      <PageEffects />
-      <script dangerouslySetInnerHTML={{ __html: __PORTFOLIO_OPENING__ }} />
+      <Head>
+        <title>{personalInfo.name}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={personalInfo.description} />
+        <meta name="author" content={personalInfo.name} />
+        <meta name="keywords" content="portfolio,web developer,software developer,software engineer" />
+        <meta property="og:title" content={personalInfo.name} />
+        <meta property="og:description" content={personalInfo.description} />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={personalInfo.name} />
+        <meta name="twitter:description" content={personalInfo.description} />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" type="image/x-icon" />
+        <link rel="icon" href="/icon" type="image/png" sizes="1024x1024" />
+        <link rel="apple-touch-icon" href="/apple-icon" type="image/png" sizes="1024x1024" />
+      </Head>
       <header id="top" className="hero">
         <NavBar className="nav-bar hero-nav" label="Primary" />
         <MobileMenu />

@@ -1,12 +1,13 @@
-import { sun, terrainGrid } from "./relief";
+import { type DrawingContext, terrainGrid } from "./relief";
 
-/** The parser and the full scroll animation share the exact same projection. */
-export function sizeField(canvas: HTMLCanvasElement) {
+/** Identical resolution and projection on both rendering paths. */
+export type Surface = HTMLCanvasElement | OffscreenCanvas;
+export type Viewport = { w: number; h: number; dpr: number };
+
+export function sizeField(canvas: Surface, { w, h, dpr }: Viewport) {
   const ctx = canvas.getContext("2d", { alpha: false });
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
   if (!ctx || !w || !h) return;
-  const ratio = Math.min(window.devicePixelRatio, 2, 2600 / w, Math.sqrt(3200000 / (w * h)));
+  const ratio = Math.min(dpr, 2, 2600 / w, Math.sqrt(3200000 / (w * h)));
   const width = Math.round(w * ratio);
   const height = Math.round(h * ratio);
   if (canvas.width !== width) canvas.width = width;
@@ -15,7 +16,7 @@ export function sizeField(canvas: HTMLCanvasElement) {
   return { ctx, w, h, radius: Math.min(h * .112, w * .142) };
 }
 
-export function makeTerrain(ctx: CanvasRenderingContext2D, w: number, h: number) {
+export function makeTerrain(ctx: DrawingContext, w: number, h: number) {
   const rows = w < 800 ? 80 : 104;
   const columns = Math.min(460, Math.max(172, Math.ceil(w / 3.8)));
   const terrainHeight = Math.min(h, w * 1.35);
@@ -37,7 +38,7 @@ export function makeTerrain(ctx: CanvasRenderingContext2D, w: number, h: number)
     for (let j = 0; j <= rows; j++) {
       const depth = j / rows;
       const ground = h * (.662 + depth * .435);
-      const heights = grid.sample(depth + t * .24);
+      const heights = grid.sample(depth + t * .24, left, right);
       let bottom = 0;
       let top = h + 2;
       ctx.beginPath();
@@ -61,12 +62,4 @@ export function makeTerrain(ctx: CanvasRenderingContext2D, w: number, h: number)
       previousBottom = bottom;
     }
   };
-}
-
-export function paintOpening(canvas: HTMLCanvasElement) {
-  const view = sizeField(canvas);
-  if (!view) return;
-  const {ctx, w, h, radius} = view;
-  sun(ctx, w / 2, h * .665, radius, 0);
-  makeTerrain(ctx, w, h)(0, 0, 0, 0, 0);
 }

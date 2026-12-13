@@ -1,4 +1,5 @@
-import { GLYPHS } from "@/components/pixel-word";
+import type { DrawingContext } from "./relief";
+import { GLYPHS } from "./glyphs";
 import { chapterFrame, progress } from "./motion";
 
 /** Build the two signs out of the very same pixel alphabet as the name.
@@ -22,7 +23,7 @@ export function makeChapter(text: string, top: number, width: number, height: nu
 }
 
 export function drawChapter(
-  ctx: CanvasRenderingContext2D, sign: ReturnType<typeof makeChapter>, t: number,
+  ctx: DrawingContext, sign: ReturnType<typeof makeChapter>, t: number,
   w: number, h: number, horizon: number, vanishing: number, time: number,
 ) {
   const frame = chapterFrame(t);

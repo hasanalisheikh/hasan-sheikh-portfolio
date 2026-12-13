@@ -1,4 +1,4 @@
-import { GLYPHS } from "@/components/pixel-word";
+import { GLYPHS } from "./glyphs";
 
 // Site icon in the Juice design's system: white 5x7 pixel lettering ("HS") on black,
 // the same glyphs as the hero's HASAN SHEIKH. Square pixels so it stays legible at 16px.

@@ -1,10 +1,23 @@
-import { elevation } from "./relief";
+import { type DrawingContext, terrainGrid } from "./relief";
 import { progress } from "./motion";
 
 const spacing = .037;
+const waveLengths = Float64Array.from({ length: 385 }, (_, i) => .03 + .48 * Math.sin(i * 4.29) ** 4);
 const far = 8;
 const samples = 212;
 const lateral = Float32Array.from({ length: samples }, (_, i) => .0025 * i + .00034 * i * i);
+
+// The banks use fixed lateral coordinates. Compute their wave angles and
+// shoreline falloff once, then only update depth when a new ridge enters.
+const positions = Float64Array.from(lateral, u => u * .22);
+const falloff = Float64Array.from(lateral, u => 1 - Math.exp(-3.7 * u));
+function bankGrid(side: number) {
+  const grid = terrainGrid(samples - 1, positions);
+  grid.prepare(side, side * .36);
+  return grid;
+}
+const leftBank = bankGrid(-1);
+const rightBank = bankGrid(1);
 
 /** Independent of viewport dimensions, so mobile browser chrome and font
  * changes don't force the entire valley to be generated again. */
@@ -16,17 +29,19 @@ function ridge(key: number) {
   const side = Math.sign(key);
   const bank = .34 + .06 * Math.sin(z * 2.8 + side) + side * .125 * Math.sin(z * 1.65);
   const peak = .91 + .18 * Math.sin(z * 1.83 + side * 1.67);
-  const heights = lateral.map(u => {
-    const a = elevation(u * .22 + side * .36, z * .125, side);
+  const row = (side < 0 ? leftBank : rightBank).sample(z * .125);
+  const heights = new Float32Array(samples);
+  for (let i = 0; i < samples; i++) {
+    const u = lateral[i];
     const range = .48 + .45 * Math.sin(u * 3.9 + z * 1.75 + side * 4) ** 2;
-    return (.36 + .39 * u + .47 * range + 1.95 * a) * (1 - Math.exp(-3.7 * u)) * peak;
-  });
+    heights[i] = (.36 + .39 * u + .47 * range + 1.95 * row[i]) * falloff[i] * peak;
+  }
   const strip = { bank, heights };
   sections.set(key, strip);
   return strip;
 }
 
-export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) {
+export function makeValley(ctx: DrawingContext, w: number, h: number) {
   const relief = Math.min(h, w * 1.24);
   // Spread the first valley's geometry over idle hero frames. The first
   // wheel or touch event used to generate 90,000 vertices in one frame.
@@ -50,6 +65,8 @@ export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) 
   }
   const stars = Array.from({ length: Math.round(Math.min(425, w * .35)) }, (_, i) => ({
     angle: i * 2.39996,
+    dx: w * Math.cos(i * 2.39996),
+    dy: h * Math.abs(Math.sin(i * 2.39996)),
     seed: (i * 137.451) % 1,
     size: .55 + (i % 7) * .16,
   }));
@@ -101,11 +118,11 @@ export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) 
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, horizon);
     ctx.fillStyle = "#fff";
-    for (const { angle, seed, size } of stars) {
+    for (const { angle, dx, dy, seed, size } of stars) {
       const z = (seed + distance * .086 + time * .003) % 1;
       const depth = .045 + z * z;
-      const x = vx + w * Math.cos(angle) * depth;
-      const y = horizon - h * Math.abs(Math.sin(angle)) * depth;
+      const x = vx + dx * depth;
+      const y = horizon - dy * depth;
       if (x < 0 || x > w || y < 0) continue;
       ctx.globalAlpha = (.32 + .68 * alpha) * Math.sin(Math.PI * z) * (.58 + .32 * Math.sin(time + angle));
       ctx.fillRect(x, y, size, size);
@@ -132,14 +149,14 @@ export function makeValley(ctx: CanvasRenderingContext2D, w: number, h: number) 
     ctx.fillRect(0, horizon, w, 1);
     // Perspective-correct ripples. The light breaks into long dashes nearest
     // the camera, and fine horizontal lines at the foot of the sun.
-    for (let i = 0; i < 385; i++) {
-      const wave = (i / 385 + distance * .14 + time * .012) % 1;
+    for (let i = 0; i < waveLengths.length; i++) {
+      const wave = (i / waveLengths.length + distance * .14 + time * .012) % 1;
       const k = wave ** 2;
       const y = horizon + k * depth;
       const drift = Math.sin(i * 14.4 + time * .62) * Math.cos(i * 7.33 + time * .8);
       const spread = radius * (.95 + k * 1.8);
       const x = vx + spread * drift;
-      const length = (1 + spread * (.03 + .48 * Math.sin(i * 4.29) ** 4)) * (.36 + .68 * wave);
+      const length = (1 + spread * waveLengths[i]) * (.36 + .68 * wave);
       ctx.globalAlpha = opening * (.25 + .7 * Math.cos(i * 4.4 + time) ** 2) * (1 - k) * (1 - Math.abs(drift) * .77);
       ctx.fillRect(x - length / 2, y, length, .65 + k * 1.3);
       if (i % 17 === 0 && wave > .17) {

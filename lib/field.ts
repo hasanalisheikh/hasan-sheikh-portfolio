@@ -1,19 +1,16 @@
-import { pixelRows } from "@/components/pixel-word";
+import { pixelRows } from "./glyphs";
 import { drawChapter, makeChapter } from "./chapters";
 import { flight, progress, transfer } from "./motion";
-import { makeTerrain, sizeField } from "./hero";
+import { makeTerrain, sizeField, type Surface, type Viewport } from "./hero";
 import { sun } from "./relief";
 import { makeValley } from "./valley";
 
-export function createField(canvas: HTMLCanvasElement, name: SVGSVGElement) {
-  const view = sizeField(canvas);
-  if (!view) return;
-  const { ctx, w, h, radius } = view;
-  const terrain = makeTerrain(ctx, w, h);
-  const valley = makeValley(ctx, w, h);
-  const chapters = [...document.querySelectorAll<HTMLElement>("[data-chapter]")].map(el =>
-    makeChapter(el.dataset.chapter!, (el.getBoundingClientRect().top + window.scrollY) / h, w, h));
-  const stops = chapters.map(chapter => chapter.top);
+// Read layout only when it changes. The renderer receives plain values and
+// can run identically in a worker or on the main thread.
+export function measureField({ w, h, dpr }: Viewport, name: SVGSVGElement) {
+  const signs = [...document.querySelectorAll<HTMLElement>("[data-chapter]")];
+  const stops = signs.map(el => (el.getBoundingClientRect().top + window.scrollY) / h);
+  const titles = signs.map(el => el.dataset.chapter!);
   const end = document.documentElement.scrollHeight / h - 1;
   const bounds = name.getBoundingClientRect();
   const scale = bounds.width / name.viewBox.baseVal.width;
@@ -30,14 +27,35 @@ export function createField(canvas: HTMLCanvasElement, name: SVGSVGElement) {
     };
   });
 
-  return function draw(scroll: number, time: number, mouseX: number, mouseY: number) {
-    const t = scroll / h;
-    const camera = flight(t, stops);
-    const { reveal, chapter, distance } = camera;
-    const arrival = progress(t, end - .95, end);
-    const vx = w * (.5 + (camera.vanishing - .5) * (1 - arrival) + mouseX * .012);
-    const landing = w < 800 ? .766 : .815;
-    const horizon = h * (camera.horizon + (landing - camera.horizon) * arrival + mouseY * .017 * reveal);
+  return { w, h, dpr, stops, titles, end, pixels };
+}
+
+export type Layout = ReturnType<typeof measureField>;
+export type Frame = { scroll: number; time: number; mouseX: number; mouseY: number };
+
+export function cameraAt({ w, h, stops, end }: Layout, { scroll, mouseX, mouseY }: Frame) {
+  const t = scroll / h;
+  const camera = flight(t, stops);
+  const { reveal, chapter, distance } = camera;
+  const arrival = progress(t, end - .95, end);
+  const vx = w * (.5 + (camera.vanishing - .5) * (1 - arrival) + mouseX * .012);
+  const landing = w < 800 ? .766 : .815;
+  const horizon = h * (camera.horizon + (landing - camera.horizon) * arrival + mouseY * .017 * reveal);
+  return { t, reveal, chapter, distance, arrival, x: vx, y: horizon };
+}
+
+export function createField(canvas: Surface, layout: Layout) {
+  const view = sizeField(canvas, layout);
+  if (!view) throw new Error("Canvas unavailable");
+  const { ctx, w, h, radius } = view;
+  const { pixels, titles, stops } = layout;
+  const terrain = makeTerrain(ctx, w, h);
+  const valley = makeValley(ctx, w, h);
+  const chapters = titles.map((title, i) => makeChapter(title, stops[i], w, h));
+
+  return function draw(frame: Frame) {
+    const { scroll, time, mouseX, mouseY } = frame;
+    const { t, reveal, chapter, distance, arrival, x: vx, y: horizon } = cameraAt(layout, frame);
     const r = radius * (1 - reveal * (.54 - .34 * chapter - .28 * arrival));
     const seconds = time * .001;
     const dz = distance + seconds * .038;

@@ -155,3 +155,20 @@ test("cached contour calculations preserve the original mountain geometry", asyn
     }
   }
 });
+
+test("cached river banks preserve the original nonuniform contour samples", async () => {
+  const { elevation, terrainGrid } = await import("../lib/relief.ts");
+  const lateral = Float32Array.from({ length: 212 }, (_, i) => .0025 * i + .00034 * i * i);
+  for (const side of [-1, 1]) {
+    const positions = Float64Array.from(lateral, x => x * .22);
+    const grid = terrainGrid(positions.length - 1, positions);
+    grid.prepare(side, side * .36);
+    for (const index of [1, 71, 216, 753, 1200]) {
+      const depth = index * .037 * .125;
+      const heights = grid.sample(depth);
+      positions.forEach((u, i) => {
+        assert.equal(Math.fround(heights[i]), Math.fround(elevation(u + side * .36, depth, side)));
+      });
+    }
+  }
+});

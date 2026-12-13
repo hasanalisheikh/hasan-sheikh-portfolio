@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import { personalInfo, socialLinks } from "@/lib/data";
 
 const PAGE_LINKS = [
@@ -35,51 +32,28 @@ function PixelIcon({ rows }: { rows: string[] }) {
 
 /** Phone-only menu: a pixel hamburger that opens a full-screen list of the page's sections. */
 export function MobileMenu() {
-  const [open, setOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
-
-  useEffect(() => {
-    if (open) {
-      closeRef.current?.focus();
-      const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-      window.addEventListener("keydown", onKey);
-      const onResize = () => window.innerWidth > 750 && setOpen(false);
-      window.addEventListener("resize", onResize);
-      wasOpen.current = true;
-      return () => {
-        window.removeEventListener("keydown", onKey);
-        window.removeEventListener("resize", onResize);
-      };
-    }
-    if (wasOpen.current) toggleRef.current?.focus({ preventScroll: true });
-  }, [open]);
-
   return (
     <>
       <button
-        ref={toggleRef}
         type="button"
         className="menu-toggle"
         aria-label="Open menu"
-        aria-expanded={open}
+        aria-expanded="false"
         aria-controls="mobile-menu"
-        onClick={() => setOpen(true)}
       >
         <PixelIcon rows={BARS} />
       </button>
 
       <div
         id="mobile-menu"
-        className={`mobile-menu${open ? " is-open" : ""}`}
+        className="mobile-menu"
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        hidden={!open}
+        hidden
       >
         <div className="mobile-menu-top">
-          <button ref={closeRef} type="button" className="menu-toggle" aria-label="Close menu" onClick={() => setOpen(false)}>
+          <button type="button" className="menu-toggle" aria-label="Close menu">
             <PixelIcon rows={CROSS} />
           </button>
         </div>
@@ -88,7 +62,7 @@ export function MobileMenu() {
           <ul className="mobile-menu-list">
             {PAGE_LINKS.map((link, i) => (
               <li key={link.href} className="mobile-menu-row" style={{ ["--i" as string]: i }}>
-                <a href={link.href} className="mobile-menu-link" onClick={() => setOpen(false)}>
+                <a href={link.href} className="mobile-menu-link">
                   <span className="mobile-menu-index">{String(i + 1).padStart(2, "0")}</span>
                   <span className="title-bold">{link.label}</span>
                 </a>

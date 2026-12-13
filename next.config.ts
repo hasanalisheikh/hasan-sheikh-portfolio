@@ -1,19 +1,36 @@
 import type { NextConfig } from "next";
 import { buildSync } from "esbuild";
+import { mkdirSync, writeFileSync } from "node:fs";
 
-// Include only the still opening frame in the HTML. It shares the animation's
-// drawing code, so even a long wait for hydration never swaps out the scene.
-const opening = buildSync({
-  entryPoints: ["lib/opening.ts"],
+// Deliver the page, styles, controls and animation together. Only the original
+// font binaries need their own URLs so the browser can cache them across visits.
+const { outputFiles } = buildSync({
+  entryPoints: ["app/globals.css", "lib/playback.ts"],
   bundle: true,
-  write: false,
   minify: true,
-  target: "es2020",
-}).outputFiles[0].text;
-
+  write: false,
+  outdir: "public/portfolio-assets",
+  publicPath: "/portfolio-assets",
+  loader: { ".woff2": "file" },
+  target: ["es2020", "safari15"],
+});
+mkdirSync("public/portfolio-assets", { recursive: true });
+for (const file of outputFiles) {
+  if (file.path.endsWith(".woff2")) writeFileSync(file.path, file.contents);
+}
 const nextConfig: NextConfig = {
-  experimental: { inlineCss: true },
-  compiler: { defineServer: { __PORTFOLIO_OPENING__: opening } },
+  compiler: {
+    defineServer: {
+      __PORTFOLIO_CSS__: outputFiles.find(file => file.path.endsWith(".css"))!.text,
+      __PORTFOLIO_SCRIPT__: outputFiles.find(file => file.path.endsWith(".js"))!.text,
+    },
+  },
+  async headers() {
+    return [{
+      source: "/portfolio-assets/:file*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }];
+  },
   devIndicators: false,
   outputFileTracingRoot: process.cwd(),
   images: {

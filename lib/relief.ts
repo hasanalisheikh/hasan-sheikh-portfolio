@@ -1,3 +1,5 @@
+export type DrawingContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
 const tau = Math.PI * 2;
 
 /** An etched height field. Different frequencies travel at different rates,
@@ -16,7 +18,7 @@ export function elevation(u: number, v: number, time: number) {
   return ridge + valley * (swell + fold + grain);
 }
 
-export function sun(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, lift: number) {
+export function sun(ctx: DrawingContext, x: number, y: number, r: number, lift: number) {
   ctx.save();
   ctx.translate(x, y);
   ctx.globalAlpha = 1 - lift;
@@ -55,7 +57,7 @@ export function sun(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
 /** Separate each wave into column and row angles with the angle addition
  * identities. Only the two modulated waves still need trig at every vertex.
  * The extra slot after the last column holds the current row's terms. */
-export function terrainGrid(columns: number) {
+export function terrainGrid(columns: number, positions?: Float64Array) {
   const row = columns + 1;
   const heights = new Float64Array(row);
   const envelope = new Float64Array(row + 1);
@@ -79,7 +81,7 @@ export function terrainGrid(columns: number) {
     const shift = .12 * Math.sin(time);
     const drift = .48 * Math.sin(time * .78);
     for (let i = 0; i <= columns; i++) {
-      const x = (i / columns + offset - .5) * tau;
+      const x = ((positions ? positions[i] : i / columns) + offset - .5) * tau;
       envelope[i] = .7 * Math.exp(-x * x * 2.5);
       ridge.set(i, x * 1.17 + shift);
       swell.set(i, x * 2.1 + drift);
@@ -92,7 +94,7 @@ export function terrainGrid(columns: number) {
       texture.set(i, x * 44.5);
     }
   }
-  function sample(depth: number) {
+  function sample(depth: number, left = 0, right = columns) {
     const z = depth * tau;
     const falloff = Math.exp(-z * z);
     ridge.set(row, z * .83);
@@ -102,7 +104,7 @@ export function terrainGrid(columns: number) {
     fold.set(row, -z * 3.2);
     grain.set(row, -z * 2.2);
     texture.set(row, -z * 6.8);
-    for (let i = 0; i <= columns; i++) {
+    for (let i = left; i <= right; i++) {
       const ripples = swell.sine(i) * .047 + crest.cosine(i) * .045
         + Math.sin(coarse[i] + z * 1.45 + twist.cosine(i) * 1.7) * .019
         + fold.sine(i) * .012
